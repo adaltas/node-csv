@@ -49,7 +49,9 @@ const transform = function (original_options = {}) {
         this.state;
       const numOfCharLeft = bufLen - i - 1;
       const requiredLength = Math.max(
-        needMoreDataSize,
+        // A delimiter, comment or trim character may start after a closing
+        // quote. numOfCharLeft already excludes the first byte of the quote.
+        needMoreDataSize + (quoting ? quote.length - 1 : 0),
         // Skip if the remaining buffer smaller than record delimiter
         // If "record_delimiter" is yet to be discovered:
         // 1. It is equals to `[]` and "recordDelimiterMaxLength" equals `0`
