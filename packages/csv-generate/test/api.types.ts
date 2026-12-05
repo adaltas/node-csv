@@ -1,9 +1,21 @@
 import "should";
 import { generate } from "../lib/index.js";
 import type { Options, Generator } from "../lib/index.js";
+import type { generate as generateStream } from "../lib/stream.js";
 
 describe("API Types", function () {
   describe("Initialisation", function () {
+    it("types Web Stream chunks according to object mode", function () {
+      type Row = (string | number | null)[];
+      (generate: typeof generateStream, options: Options) => {
+        const text: ReadableStream<Buffer> = generate();
+        const rows: ReadableStream<Row> = generate({ objectMode: true });
+        const alias: ReadableStream<Row> = generate({ object_mode: true });
+        const mixed: ReadableStream<Buffer | Row> = generate(options);
+        return [text, rows, alias, mixed];
+      };
+    });
+
     it("stream", async function () {
       // With callback
       const generator: Generator = generate();
