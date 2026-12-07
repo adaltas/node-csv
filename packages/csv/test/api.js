@@ -1,5 +1,6 @@
 import "should";
 import { generate, parse, stringify, transform } from "../lib/index.js";
+import { generator, parser, stringifier, transformer } from "../lib/index.js";
 
 describe("api", function () {
   it("generate", function (next) {
@@ -38,5 +39,12 @@ describe("api", function () {
         next(err);
       },
     );
+  });
+
+  it("namespaces", function () {
+    generator.generate.should.equal(generate);
+    parser.parse.should.equal(parse);
+    stringifier.stringify.should.equal(stringify);
+    transformer.transform.should.equal(transform);
   });
 });
