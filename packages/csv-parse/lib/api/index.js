@@ -237,7 +237,11 @@ const transform = function (original_options = {}) {
           }
           // Not currently escaping and chr is a quote
           // TODO: need to compare bytes instead of single char
-          if (this.state.commenting === false && this.__isQuote(buf, pos)) {
+          if (
+            this.state.commenting === false &&
+            this.state.discarding === false &&
+            this.__isQuote(buf, pos)
+          ) {
             if (this.state.quoting === true) {
               const nextChr = buf[pos + quote.length];
               const isNextChrTrimable =
@@ -289,6 +293,15 @@ const transform = function (original_options = {}) {
                   ),
                 );
                 if (err !== undefined) return err;
+                // Skipped: drop the rest of this record up to the next record
+                // delimiter. Keeping the quoted state would consume every
+                // following record until the next quote character.
+                this.state.discarding = true;
+                this.state.quoting = false;
+                this.state.wasQuoting = true;
+                this.state.field.reset();
+                pos += quote.length - 1;
+                continue;
               } else {
                 this.state.quoting = false;
                 this.state.wasQuoting = true;
@@ -704,6 +717,7 @@ const transform = function (original_options = {}) {
       if (this.options.raw === true) {
         this.state.rawBuffer.reset();
       }
+      this.state.discarding = false;
       this.state.error = undefined;
       this.state.recordHasError = false;
       this.state.record = [];
