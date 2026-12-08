@@ -11,7 +11,7 @@ export type HandlerCallback<T = unknown> = (
   err?: null | Error,
   record?: T,
 ) => void;
-export type Callback = (err?: null | Error, output?: string) => void;
+export type Callback = (err?: null | Error, output?: unknown[]) => void;
 
 export interface Options extends stream.TransformOptions {
   /**
