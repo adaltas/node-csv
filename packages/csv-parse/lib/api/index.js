@@ -245,10 +245,13 @@ const transform = function (original_options = {}) {
               const isNextChrComment =
                 comment !== null &&
                 this.__compareBytes(comment, buf, pos + quote.length, nextChr);
+              // A delimiter after the closing quote is valid even when
+              // `ignore_last_delimiters` keeps it inside the last field
               const isNextChrDelimiter = this.__isDelimiter(
                 buf,
                 pos + quote.length,
                 nextChr,
+                true,
               );
               const isNextChrRecordDelimiter =
                 record_delimiter.length === 0
@@ -439,7 +442,15 @@ const transform = function (original_options = {}) {
           !this.__isCharTrimable(buf, pos);
         // rtrim in non quoting is handle in __onField
         const rappend = rtrim === false || this.state.wasQuoting === false;
-        if (lappend === true && rappend === true) {
+        // With `ignore_last_delimiters`, the content after the closing
+        // quote of the last field is part of the field, delimiters
+        // included, so it is appended like in an unquoted field.
+        // Trimable characters are still skipped when `rtrim` is active.
+        const appendAfterQuote =
+          rappend === false &&
+          this.__ignoreLastDelimiters() === true &&
+          !this.__isCharTrimable(buf, pos);
+        if (lappend === true && (rappend === true || appendAfterQuote)) {
           this.state.field.append(chr);
         } else if (rtrim === true && !this.__isCharTrimable(buf, pos)) {
           return this.__error(
@@ -806,18 +817,24 @@ const transform = function (original_options = {}) {
       }
       return 0;
     },
-    __isDelimiter: function (buf, pos, chr) {
-      const { delimiter, ignore_last_delimiters } = this.options;
-      if (
-        ignore_last_delimiters === true &&
-        this.state.record.length === this.options.columns.length - 1
-      ) {
-        return 0;
-      } else if (
-        ignore_last_delimiters !== false &&
+    // True when the current field is the last one and the delimiters
+    // inside it are kept as part of its value
+    __ignoreLastDelimiters: function () {
+      const { columns, ignore_last_delimiters } = this.options;
+      if (ignore_last_delimiters === true) {
+        return (
+          Array.isArray(columns) &&
+          this.state.record.length === columns.length - 1
+        );
+      }
+      return (
         typeof ignore_last_delimiters === "number" &&
         this.state.record.length === ignore_last_delimiters - 1
-      ) {
+      );
+    },
+    __isDelimiter: function (buf, pos, chr, force = false) {
+      const { delimiter } = this.options;
+      if (force === false && this.__ignoreLastDelimiters() === true) {
         return 0;
       }
       loop1: for (let i = 0; i < delimiter.length; i++) {

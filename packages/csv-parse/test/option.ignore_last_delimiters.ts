@@ -62,6 +62,56 @@ describe("Option `ignore_last_delimiters`", function () {
       );
     });
 
+    it("quoted last field followed by delimiters", function (next) {
+      parse(
+        dedent`
+          a,b
+          1,"2",3
+          4,"5",
+        `,
+        { ignore_last_delimiters: true, columns: true },
+        (err, records) => {
+          if (!err) {
+            records.should.eql([
+              { a: "1", b: "2,3" },
+              { a: "4", b: "5," },
+            ]);
+          }
+          next(err);
+        },
+      );
+    });
+
+    it("quoted last field with trim and relax_quotes", function (next) {
+      parse(
+        dedent`
+          a,b
+          1,"2" , 3
+        `,
+        {
+          ignore_last_delimiters: true,
+          columns: true,
+          trim: true,
+          relax_quotes: true,
+        },
+        (err, records) => {
+          if (!err) {
+            records.should.eql([{ a: "1", b: "2,3" }]);
+          }
+          next(err);
+        },
+      );
+    });
+
+    it("quoted last field when a number", function (next) {
+      parse('1,"2",3', { ignore_last_delimiters: 2 }, (err, records) => {
+        if (!err) {
+          records.should.eql([["1", "2,3"]]);
+        }
+        next(err);
+      });
+    });
+
     it("if number, no need for columns", function (next) {
       parse(
         dedent`
