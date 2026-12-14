@@ -61,6 +61,9 @@ const init_state = function (options) {
     commenting: false,
     delimiterBufPrevious: undefined,
     delimiterDiscovered: false,
+    // Drop the rest of a record already reported as invalid, up to the next
+    // record delimiter, so a skipped record cannot swallow its neighbours.
+    discarding: false,
     // Current error encountered by a record
     error: undefined,
     enabled: options.from_line === 1,
