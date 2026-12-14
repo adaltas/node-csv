@@ -44,4 +44,25 @@ describe("Option `group_columns_by_name`", function () {
       },
     );
   });
+
+it("when true with many duplicate columns", function (next) {
+    const count = 10000;
+    const header = Array(count).fill("FIELD_1").join(",");
+    const row = Array.from({ length: count }, (_, i) => `${i}`).join(",");
+    parse(
+      `${header}\n${row}`,
+      {
+        columns: true,
+        group_columns_by_name: true,
+      },
+      (err, records) => {
+        if (err) return next(err);
+        (records as any[]).length.should.eql(1);
+        (records as any[])[0].FIELD_1.length.should.eql(count);
+        (records as any[])[0].FIELD_1[0].should.eql("0");
+        (records as any[])[0].FIELD_1[count - 1].should.eql(`${count - 1}`);
+        next();
+      },
+    );
+  });
 });
