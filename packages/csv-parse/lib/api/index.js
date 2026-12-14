@@ -110,7 +110,11 @@ const transform = function (original_options = {}) {
         if (end || delimiterBuf.length > delimiter_auto.size) {
           this.options.delimiter = [
             Buffer.from(
-              delimiter_discover(delimiterBuf, this.options.delimiter_auto),
+              delimiter_discover(
+                delimiterBuf,
+                this.options.delimiter_auto,
+                this.options,
+              ),
             ),
           ];
           this.state.previousBuf = delimiterBuf;

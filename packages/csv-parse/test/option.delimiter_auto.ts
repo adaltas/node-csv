@@ -38,6 +38,78 @@ describe("Option `delimiter_auto`", function () {
     ]);
   });
 
+  it("discovers the delimiter with a quoted field after an unquoted field", function () {
+    const input = 'id,name\n1,"Jane"\n2,Max\n';
+    parse_sync(input, { delimiter_auto: true }).should.eql([
+      ["id", "name"],
+      ["1", "Jane"],
+      ["2", "Max"],
+    ]);
+  });
+
+  it("excludes quoted separators, doubled quotes and embedded newlines from scoring", function () {
+    const input = '"id";"text"\r\n1;"a,b,b\r\n""x,y"""\r\n2;"p,q,q"';
+    parse_sync(input, { delimiter_auto: true }).should.eql([
+      ["id", "text"],
+      ["1", 'a,b,b\r\n"x,y"'],
+      ["2", "p,q,q"],
+    ]);
+  });
+
+  it("uses the configured quote, escape and record delimiter", function () {
+    const input = "id|text::1|'x\\'y,::,z'::2|'a,b,c'";
+    parse_sync(input, {
+      delimiter_auto: true,
+      quote: "'",
+      escape: "\\",
+      record_delimiter: "::",
+    }).should.eql([
+      ["id", "text"],
+      ["1", "x'y,::,z"],
+      ["2", "a,b,c"],
+    ]);
+  });
+
+  it("ignores an unmatched quote in a commented preamble", function () {
+    const input = '# "export,,, metadata\nid;name\n1;"Jane"\n2;Max';
+    parse_sync(input, { delimiter_auto: true, comment: "#" }).should.eql([
+      ["id", "name"],
+      ["1", "Jane"],
+      ["2", "Max"],
+    ]);
+  });
+
+  it("treats quotes as data when quoting is disabled", function () {
+    const input = 'id;name\n1;a"b\n2;Max';
+    parse_sync(input, { delimiter_auto: true, quote: false }).should.eql([
+      ["id", "name"],
+      ["1", 'a"b'],
+      ["2", "Max"],
+    ]);
+  });
+
+  it("parses a stream when the discovery sample ends inside a quoted field", function (next) {
+    const input = 'id;value\n1;"a,b,c,d"\n2;"p,q"';
+    const parser = parse({ delimiter_auto: { size: 15 } }, (err, records) => {
+      if (err) return next(err);
+      records.should.eql([
+        ["id", "value"],
+        ["1", "a,b,c,d"],
+        ["2", "p,q"],
+      ]);
+      next();
+    });
+    for (const character of input) parser.write(character);
+    parser.end();
+  });
+
+  it("reports an unclosed quote in the original input", function () {
+    (() =>
+      parse_sync('a;b\nc;"unfinished', { delimiter_auto: true })).should.throw({
+      code: "CSV_QUOTE_NOT_CLOSED",
+    });
+  });
+
   it("sync custom score", function () {
     // The default score elects `;` because it is more preferred than `:`
     parse_sync("a:b;c\nd:e;f", {
