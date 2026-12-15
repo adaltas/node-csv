@@ -42,6 +42,36 @@ describe("Option `raw`", function () {
     );
   });
 
+  it("excludes full comment lines but keeps inline comments", function (next) {
+    parse(
+      "# leading\n1,a\n# between\n2,b# inline",
+      { comment: "#", raw: true },
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql([
+          { record: ["1", "a"], raw: "1,a\n" },
+          { record: ["2", "b"], raw: "2,b# inline" },
+        ]);
+        next();
+      },
+    );
+  });
+
+  it("excludes skipped empty lines", function (next) {
+    parse(
+      "\n\n1,a\n\n2,b",
+      { raw: true, skip_empty_lines: true },
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql([
+          { record: ["1", "a"], raw: "1,a\n" },
+          { record: ["2", "b"], raw: "2,b" },
+        ]);
+        next();
+      },
+    );
+  });
+
   it("has the inner line breaks", function (next) {
     const str = dedent`
     foo,"b

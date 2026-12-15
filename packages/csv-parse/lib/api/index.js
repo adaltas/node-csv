@@ -344,7 +344,9 @@ const transform = function (original_options = {}) {
                 this.state.field.length === 0;
               if (skipCommentLine) {
                 this.info.comment_lines++;
-                // Skip full comment line
+                if (raw === true) {
+                  rawBuffer.reset();
+                }
               } else {
                 // Activate records emission if above from_line
                 if (
@@ -367,6 +369,9 @@ const transform = function (original_options = {}) {
                   this.state.field.length === 0
                 ) {
                   this.info.empty_lines++;
+                  if (raw === true) {
+                    rawBuffer.reset();
+                  }
                   pos += recordDelimiterLength - 1;
                   continue;
                 }
