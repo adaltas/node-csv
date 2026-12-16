@@ -2,6 +2,25 @@ import "should";
 import { parse } from "../lib/index.js";
 
 describe("API write", function () {
+  for (const delimiter_auto of [false, true]) {
+    it(`respects backpressure within a chunk (delimiter_auto: ${delimiter_auto})`, async function () {
+      // With automatic delimiter detection this small input is parsed during flush.
+      const parser = parse({ readableHighWaterMark: 1, delimiter_auto });
+      parser.end("a,1\r\nb,2\r\nc,3\r\nd,4");
+      parser.readableLength.should.eql(1);
+      const records = [];
+      for await (const record of parser) {
+        records.push(record);
+      }
+      records.should.eql([
+        ["a", "1"],
+        ["b", "2"],
+        ["c", "3"],
+        ["d", "4"],
+      ]);
+    });
+  }
+
   it("string randomly splited", function (next) {
     const records: string[] = [];
     const parser = parse();
