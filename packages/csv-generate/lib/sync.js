@@ -22,6 +22,8 @@ const generate = function (options) {
   const chunks = [];
   let work = true;
   const generator = new Generator(options);
+  // A delayed push would run after the synchronous result has been returned.
+  generator.options.sleep = 0;
   generator.push = function (chunk) {
     if (chunk === null) {
       return (work = false);
