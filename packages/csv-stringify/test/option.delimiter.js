@@ -1,5 +1,7 @@
 import "should";
+import { parse } from "../../csv-parse/lib/sync.js";
 import { stringify } from "../lib/index.js";
+import { stringify as stringifySync } from "../lib/sync.js";
 
 describe("Option `delimiter`", function () {
   it("validation", function () {
@@ -39,5 +41,22 @@ describe("Option `delimiter`", function () {
       data.toString().should.eql("a::xb");
       next();
     });
+  });
+  it("quotes a field that would form a record delimiter across a field separator", function () {
+    const options = { delimiter: "bc", record_delimiter: "ab" };
+    const records = [["a", "x"]];
+    const csv = stringifySync(records, options);
+    csv.should.eql('"a"bcxab');
+    parse(csv, options).should.eql(records);
+  });
+  it("quotes a field that would form a field delimiter across a record separator", function () {
+    const options = { delimiter: "ab", record_delimiter: "bc" };
+    const records = [
+      ["x", "a"],
+      ["y", "z"],
+    ];
+    const csv = stringifySync(records, { ...options, eof: false });
+    csv.should.eql('xab"a"bcyabz');
+    parse(csv, options).should.eql(records);
   });
 });
