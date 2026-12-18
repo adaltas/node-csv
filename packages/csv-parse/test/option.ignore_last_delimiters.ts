@@ -96,7 +96,23 @@ describe("Option `ignore_last_delimiters`", function () {
         },
         (err, records) => {
           if (!err) {
-            records.should.eql([{ a: "1", b: "2,3" }]);
+            records.should.eql([{ a: "1", b: "2, 3" }]);
+          }
+          next(err);
+        },
+      );
+    });
+
+    it("quoted last field keeps inner spaces with trim", function (next) {
+      parse(
+        'a,b\n1,"2",3  x  \n4,"5 ",6',
+        { ignore_last_delimiters: true, columns: true, trim: true },
+        (err, records) => {
+          if (!err) {
+            records.should.eql([
+              { a: "1", b: "2,3  x" },
+              { a: "4", b: "5 ,6" },
+            ]);
           }
           next(err);
         },

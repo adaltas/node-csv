@@ -445,12 +445,17 @@ const transform = function (original_options = {}) {
         // With `ignore_last_delimiters`, the content after the closing
         // quote of the last field is part of the field, delimiters
         // included, so it is appended like in an unquoted field.
-        // Trimable characters are still skipped when `rtrim` is active.
+        // Once that tail starts, its inner spaces are kept and only
+        // the end of the field is trimmed, in `__onField`.
         const appendAfterQuote =
           rappend === false &&
           this.__ignoreLastDelimiters() === true &&
-          !this.__isCharTrimable(buf, pos);
+          (this.state.hasQuotingTail === true ||
+            !this.__isCharTrimable(buf, pos));
         if (lappend === true && (rappend === true || appendAfterQuote)) {
+          if (appendAfterQuote === true && !this.__isCharTrimable(buf, pos)) {
+            this.state.hasQuotingTail = true;
+          }
           this.state.field.append(chr);
         } else if (rtrim === true && !this.__isCharTrimable(buf, pos)) {
           return this.__error(
@@ -728,7 +733,10 @@ const transform = function (original_options = {}) {
         return this.__resetField();
       }
       let field = this.state.field.toString(encoding);
-      if (rtrim === true && wasQuoting === false) {
+      if (
+        rtrim === true &&
+        (wasQuoting === false || this.state.hasQuotingTail === true)
+      ) {
         field = field.trimRight();
       }
       if (cast === true) {
@@ -746,6 +754,7 @@ const transform = function (original_options = {}) {
     __resetField: function () {
       this.state.field.reset();
       this.state.wasQuoting = false;
+      this.state.hasQuotingTail = false;
     },
     __push: function (record, push) {
       const { on_record } = this.options;
