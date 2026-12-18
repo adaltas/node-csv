@@ -66,7 +66,9 @@ const transform = function (original_options = {}) {
       );
       return numOfCharLeft < requiredLength;
     },
-    // Central parser implementation
+    // Return undefined on success or an error on failure. If push returns
+    // false with input remaining, save the unread bytes and return false.
+    // Resume with nextBuf undefined and the same end flag.
     parse: function (nextBuf, end, push, close) {
       const {
         bom,
