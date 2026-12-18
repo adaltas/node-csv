@@ -19,6 +19,33 @@ describe("Option `quote`", function () {
     parser.end();
   });
 
+  it("reads a split field delimiter after a UTF-16LE closing quote", function (next) {
+    const parser = parse(
+      { encoding: "utf16le", delimiter: "||", record_delimiter: "\n" },
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql([["a||b", "c"]]);
+        next();
+      },
+    );
+    for (const byte of Buffer.from('"a||b"||c\n', "utf16le")) {
+      parser.write(Buffer.from([byte]));
+    }
+    parser.end();
+  });
+
+  it("reads a split comment marker after a closing quote", function (next) {
+    const parser = parse({ quote: "«", comment: "###" }, (err, records) => {
+      if (err) return next(err);
+      records.should.eql([["abc"]]);
+      next();
+    });
+    for (const byte of Buffer.from("«abc«### note\n")) {
+      parser.write(Buffer.from([byte]));
+    }
+    parser.end();
+  });
+
   it("default", function () {
     const parser = parse();
     parser.options.quote?.should.eql(Buffer.from('"'));
