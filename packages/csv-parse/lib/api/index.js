@@ -66,7 +66,9 @@ const transform = function (original_options = {}) {
       );
       return numOfCharLeft < requiredLength;
     },
-    // Central parser implementation
+    // Return undefined on success or an error on failure. If push returns
+    // false with input remaining, save the unread bytes and return false.
+    // Resume with nextBuf undefined and the same end flag.
     parse: function (nextBuf, end, push, close) {
       const {
         bom,
@@ -173,6 +175,10 @@ const transform = function (original_options = {}) {
         }
       }
       const bufLen = buf.length;
+      let paused = false;
+      const emit = (record) => {
+        paused = push(record) === false;
+      };
       let pos;
       for (pos = 0; pos < bufLen; pos++) {
         // Ensure we get enough space to look ahead
@@ -375,7 +381,7 @@ const transform = function (original_options = {}) {
                 if (errField !== undefined) return errField;
                 this.info.bytes =
                   this.state.bufBytesStart + pos + recordDelimiterLength;
-                const errRecord = this.__onRecord(push);
+                const errRecord = this.__onRecord(emit);
                 if (errRecord !== undefined) return errRecord;
                 if (to !== -1 && this.info.records >= to) {
                   this.state.stop = true;
@@ -385,6 +391,12 @@ const transform = function (original_options = {}) {
               }
               this.state.commenting = false;
               pos += recordDelimiterLength - 1;
+              if (paused && pos + 1 < bufLen) {
+                // Resume after the complete delimiter without copying the remaining input.
+                this.state.bufBytesStart += pos + 1;
+                this.state.previousBuf = buf.slice(pos + 1);
+                return false;
+              }
               continue;
             }
             if (this.state.commenting) {
