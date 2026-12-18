@@ -105,6 +105,7 @@ const init_state = function (options) {
       Buffer.from("\t", options.encoding)[0],
     ],
     wasQuoting: false,
+    hasQuotingTail: false,
     wasRowDelimiter: false,
     timchars: timchars,
     timcharFirstBytes: timcharFirstBytes,
