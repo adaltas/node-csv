@@ -43,7 +43,13 @@ const read = (options, state, size, push, close) => {
     let record = [];
     let recordLength;
     for (const fn of options.columns) {
-      const result = fn({ options: options, state: state });
+      let result;
+      try {
+        result = fn({ options: options, state: state });
+      } catch (err) {
+        close(err);
+        return;
+      }
       const type = typeof result;
       if (result !== null && type !== "string" && type !== "number") {
         close(
