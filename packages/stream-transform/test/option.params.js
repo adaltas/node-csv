@@ -31,6 +31,25 @@ describe("option.params", function () {
     }
   });
 
+  it("sync handler ignoring params", function (next) {
+    const data = transformSync(
+      [1, 2],
+      { params: { my_key: "my value" } },
+      (record) => record * 2,
+    );
+    data.should.eql(["2", "4"]);
+    transform(
+      [1, 2],
+      { params: { my_key: "my value" } },
+      (record) => record * 2,
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql(["2", "4"]);
+        next();
+      },
+    );
+  });
+
   it("sync", function (next) {
     const generator = generate({ length: 100, objectMode: true, seed: 1 });
     const transformer = generator.pipe(
