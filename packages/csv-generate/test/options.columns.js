@@ -102,6 +102,25 @@ describe("Option `columns`", function () {
       generator.on("end", () => next(Error("Oh no")));
     });
 
+    it("emit an error when the function throws", function (next) {
+      const generator = generate({
+        length: 1,
+        columns: [
+          () => {
+            throw Error("Oh no");
+          },
+        ],
+      });
+      generator.on("readable", () => {
+        while (generator.read()) true;
+      });
+      generator.on("error", (err) => {
+        err.message.should.eql("Oh no");
+        next();
+      });
+      generator.on("end", () => next(Error("Oh no")));
+    });
+
     it("validate arguments in objectMode", function (next) {
       this.timeout(1000000);
       const data = [];
