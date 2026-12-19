@@ -42,18 +42,34 @@ describe("api stream", function () {
     records.length.should.eql(10);
   });
 
-  it("perf stream with reader", async function () {
+  it("preserves object-mode field values", async function () {
     const generator = generateStream({
       objectMode: true,
-      length: 10,
+      columns: [() => "Alice", () => "007", () => 300],
+      length: 2,
     });
     const records = [];
     const reader = generator.getReader();
     while (true) {
-      const { done, record } = await reader.read();
+      const { done, value } = await reader.read();
       if (done) break;
-      records.push(record);
+      records.push(value);
     }
-    records.length.should.eql(10);
+    records.should.eql([
+      ["Alice", "007", 300],
+      ["Alice", "007", 300],
+    ]);
+  });
+
+  it("emits CSV buffers in text mode", async function () {
+    const chunks = [];
+    for await (const chunk of generateStream({
+      columns: [() => "Alice", () => "007"],
+      length: 2,
+    })) {
+      Buffer.isBuffer(chunk).should.be.true();
+      chunks.push(chunk);
+    }
+    Buffer.concat(chunks).toString().should.eql("Alice,007\nAlice,007");
   });
 });

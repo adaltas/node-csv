@@ -12,8 +12,7 @@ const generate = (opts) => {
           state,
           1024,
           function (chunk) {
-            chunk = Buffer.from(chunk);
-            controller.enqueue(chunk);
+            controller.enqueue(options.objectMode ? chunk : Buffer.from(chunk));
           },
           function () {
             controller.close();
