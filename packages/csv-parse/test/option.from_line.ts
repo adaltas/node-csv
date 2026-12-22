@@ -176,4 +176,39 @@ describe("Option `from_line`", function () {
       },
     );
   });
+
+  it("after a comment line", function (next) {
+    parse(
+      dedent`
+        # comment
+        a,b,c
+        1,2,3
+      `,
+      { comment: "#", from_line: 2, columns: true },
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql([{ a: "1", b: "2", c: "3" }]);
+        next();
+      },
+    );
+  });
+
+  it("after a line ending with a comment", function (next) {
+    parse(
+      dedent`
+        x,y,z # comment
+        a,b,c
+        1,2,3
+      `,
+      { comment: "#", from_line: 2 },
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql([
+          ["a", "b", "c"],
+          ["1", "2", "3"],
+        ]);
+        next();
+      },
+    );
+  });
 });
