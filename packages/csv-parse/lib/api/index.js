@@ -344,21 +344,24 @@ const transform = function (original_options = {}) {
                 this.state.field.length === 0;
               if (skipCommentLine) {
                 this.info.comment_lines++;
-                // Skip full comment line
-              } else {
-                // Activate records emission if above from_line
-                if (
-                  this.state.enabled === false &&
-                  this.info.lines +
-                    (this.state.wasRowDelimiter === true ? 1 : 0) >=
-                    from_line
-                ) {
-                  this.state.enabled = true;
-                  this.__resetField();
-                  this.__resetRecord();
-                  pos += recordDelimiterLength - 1;
-                  continue;
-                }
+              }
+              // Activate records emission if above from_line, including when
+              // the line ending here is or ends with a comment
+              if (
+                this.state.enabled === false &&
+                this.info.lines +
+                  (this.state.wasRowDelimiter === true ? 1 : 0) >=
+                  from_line
+              ) {
+                this.state.enabled = true;
+                this.state.commenting = false;
+                this.__resetField();
+                this.__resetRecord();
+                pos += recordDelimiterLength - 1;
+                continue;
+              }
+              // Skip full comment line
+              if (skipCommentLine === false) {
                 // Skip if line is empty and skip_empty_lines activated
                 if (
                   skip_empty_lines === true &&
