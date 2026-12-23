@@ -109,6 +109,15 @@ export interface ScoringFunctionOptions {
   size: number;
 }
 
+/**
+ * @deprecated Use `ScoringFunctionOptions` instead.
+ */
+export interface OptionDelimiterAuto {
+  preferred: Record<string, number>;
+  score: () => number;
+  size: number;
+}
+
 export interface OptionsNormalized<T = string[], U = T> {
   auto_parse?: boolean | CastingFunction;
   auto_parse_date?: boolean | CastingDateFunction;

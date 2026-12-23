@@ -1,6 +1,11 @@
 import "should";
 import { parse, CsvError, normalize_options, Parser } from "../lib/index.js";
-import type { Info, InfoField, Options } from "../lib/index.js";
+import type {
+  Info,
+  InfoField,
+  OptionDelimiterAuto,
+  Options,
+} from "../lib/index.js";
 
 describe("API Types", function () {
   type Person = { name: string; age: number };
@@ -567,6 +572,17 @@ describe("API Types", function () {
           next(error);
         },
       );
+    });
+
+    it("Keeps the deprecated OptionDelimiterAuto type exported", function () {
+      const legacy: OptionDelimiterAuto = {
+        preferred: { ",": 1 },
+        score: () => 1,
+        size: 100,
+      };
+      legacy.preferred.should.eql({ ",": 1 });
+      legacy.score().should.eql(1);
+      legacy.size.should.eql(100);
     });
   });
 });
