@@ -5,6 +5,7 @@
 import * as stream from "stream";
 import type { CsvError } from "./api/CsvError.cjs";
 export type * from "./options.cjs";
+export type { ScoringFunctionOptions as OptionDelimiterAuto } from "./options.cjs";
 import type {
   // Info
   Info,
