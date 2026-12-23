@@ -1,9 +1,18 @@
 import "should";
 import { parse, CsvError, normalize_options, Parser } from "../lib/index.js";
-import type { Info, InfoField, Options } from "../lib/index.js";
+import type { Info, InfoField, OptionDelimiterAuto, Options } from "../lib/index.js";
 
 describe("API Types", function () {
   type Person = { name: string; age: number };
+
+  it("keeps the OptionDelimiterAuto type export", function () {
+    const delimiterOptions: OptionDelimiterAuto = {
+      preferred: {},
+      score: () => 0,
+      size: 1,
+    };
+    delimiterOptions.size.should.eql(1);
+  });
 
   describe("stream/callback API", function () {
     it("accepts stream buffer options in the constructor", function () {
