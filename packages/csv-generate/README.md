@@ -66,11 +66,9 @@ generate({
 
 ## Development
 
-Tests are executed with [Mocha](https://mochajs.org/). To install it, simple run `npm install` followed by `npm test`. It will install mocha and its dependencies in your project "node_modules" directory and run the test suite. The tests run against the CoffeeScript source files.
+From the repository root, run `npm ci` to install dependencies, then `npm run test` to run the workspace test suites, including TypeScript checks and [Mocha](https://mochajs.org/) tests.
 
-To generate the JavaScript files, run `npm run coffee`.
-
-The test suite is run online with [Travis](https://travis-ci.org/#!/adaltas/node-csv-generate). See the [Travis definition file](https://github.com/adaltas/node-csv-generate/blob/master/.travis.yml) to view the tested Node.js version.
+The test suite also runs on [GitHub Actions](https://github.com/adaltas/node-csv/blob/master/.github/workflows/publish.yml), where the tested Node.js versions are defined.
 
 ## Contributors
 
