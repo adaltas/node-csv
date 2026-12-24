@@ -44,4 +44,26 @@ describe("handler.promise.error", function () {
       assert.equal(result.status, 0, result.stderr);
     });
   }
+
+  it("handles a promise rejected without a reason", function (next) {
+    transform(
+      [["value"]],
+      (record) => Promise.reject(),
+      (err) => {
+        assert.ok(err instanceof Error);
+        next();
+      },
+    );
+  });
+
+  it("handles a promise rejected with a null reason", function (next) {
+    transform(
+      [["value"]],
+      (record) => Promise.reject(null),
+      (err) => {
+        assert.ok(err instanceof Error);
+        next();
+      },
+    );
+  });
 });
