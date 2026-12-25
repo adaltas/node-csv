@@ -243,6 +243,7 @@ const transform = function (original_options = {}) {
               const isNextChrTrimable =
                 rtrim && this.__isCharTrimable(buf, pos + quote.length);
               const isNextChrComment =
+                comment_no_infix === false &&
                 comment !== null &&
                 this.__compareBytes(comment, buf, pos + quote.length, nextChr);
               const isNextChrDelimiter = this.__isDelimiter(
@@ -393,7 +394,8 @@ const transform = function (original_options = {}) {
             if (
               comment !== null &&
               (comment_no_infix === false ||
-                (this.state.record.length === 0 &&
+                (this.state.wasQuoting === false &&
+                  this.state.record.length === 0 &&
                   this.state.field.length === 0))
             ) {
               const commentCount = this.__compareBytes(comment, buf, pos, chr);
