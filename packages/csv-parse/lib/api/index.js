@@ -59,8 +59,12 @@ const transform = function (original_options = {}) {
         recordDelimiterMaxLength === 0
           ? Buffer.from("\r\n", encoding).length
           : recordDelimiterMaxLength,
-        // Skip if remaining buffer can be an escaped quote
-        quoting ? (escape === null ? 0 : escape.length) + quote.length : 0,
+        // Skip if remaining buffer can be an escaped quote or escape
+        quoting
+          ? escape === null
+            ? 0
+            : escape.length + Math.max(quote.length, escape.length)
+          : 0,
         // Skip if remaining buffer can be record delimiter following the closing quote
         quoting ? quote.length + recordDelimiterMaxLength : 0,
       );
@@ -212,7 +216,10 @@ const transform = function (original_options = {}) {
         // Previous char was a valid escape char
         // treat the current char as a regular char
         if (this.state.escaping === true) {
-          this.state.escaping = false;
+          this.state.escapingBytes--;
+          if (this.state.escapingBytes === 0) {
+            this.state.escaping = false;
+          }
         } else {
           // Escape is only active inside quoted fields
           // We are quoting, the char is an escape chr and there is a chr to escape
@@ -223,14 +230,25 @@ const transform = function (original_options = {}) {
             this.__isEscape(buf, pos, chr) &&
             pos + escape.length < bufLen
           ) {
+            const nextPos = pos + escape.length;
             if (escapeIsQuote) {
-              if (this.__isQuote(buf, pos + escape.length)) {
+              if (this.__isQuote(buf, nextPos)) {
                 this.state.escaping = true;
+                this.state.escapingBytes = quote.length;
                 pos += escape.length - 1;
                 continue;
               }
             } else {
+              let escapingBytes = 1;
+              if (quote.length > 1 || escape.length > 1) {
+                if (this.__isQuote(buf, nextPos)) {
+                  escapingBytes = quote.length;
+                } else if (this.__isEscape(buf, nextPos, buf[nextPos])) {
+                  escapingBytes = escape.length;
+                }
+              }
               this.state.escaping = true;
+              this.state.escapingBytes = escapingBytes;
               pos += escape.length - 1;
               continue;
             }

@@ -65,6 +65,7 @@ const init_state = function (options) {
     error: undefined,
     enabled: options.from_line === 1,
     escaping: false,
+    escapingBytes: 0,
     escapeIsQuote:
       Buffer.isBuffer(options.escape) &&
       Buffer.isBuffer(options.quote) &&
