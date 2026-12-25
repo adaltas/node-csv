@@ -94,6 +94,14 @@ const parse = function () {
       (typeof argument === "string" || Buffer.isBuffer(argument))
     ) {
       data = argument;
+    } else if (data === undefined && argument instanceof Uint8Array) {
+      // The stream polyfill of the browser builds only accepts strings and
+      // buffers. The buffer shares the memory of the array, it is not a copy.
+      data = Buffer.from(
+        argument.buffer,
+        argument.byteOffset,
+        argument.byteLength,
+      );
     } else if (options === undefined && is_object(argument)) {
       options = argument;
     } else if (callback === undefined && type === "function") {
