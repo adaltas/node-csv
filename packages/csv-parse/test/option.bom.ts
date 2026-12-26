@@ -119,6 +119,16 @@ describe("Option `bom`", function () {
     parser.end();
   });
 
+  it("skip a UTF-16LE BOM with no following data", function (next) {
+    const parser = parse({ bom: true }, (err, records) => {
+      if (err) return next(err);
+      records.should.eql([]);
+      next();
+    });
+    parser.write(Buffer.from([0xff]));
+    parser.end(Buffer.from([0xfe]));
+  });
+
   it("preserve data if no enough data to detect BOM", function (next) {
     const parser = parse({ bom: true }, (err, records) => {
       records.should.eql([["\ufffd"]]);
