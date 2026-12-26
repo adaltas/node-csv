@@ -750,6 +750,7 @@ const transform = function (original_options = {}) {
       const { on_record } = this.options;
       if (on_record !== undefined) {
         const info = this.__infoRecord();
+        info.fields = this.state.record.slice();
         try {
           record = on_record.call(null, record, info);
         } catch (err) {

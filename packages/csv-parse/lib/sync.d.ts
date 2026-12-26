@@ -25,6 +25,7 @@ export {
   InfoDataSet,
   InfoRecord,
   InfoField,
+  OnRecordContext,
   CsvErrorCode,
   CsvError,
   normalize_options,

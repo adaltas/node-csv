@@ -53,6 +53,15 @@ export interface InfoField extends InfoRecord {
   readonly quoting: boolean;
 }
 
+export interface OnRecordContext extends InfoRecord {
+  /**
+   * Parsed fields before column mapping, including fields without a matching
+   * column when a longer record is allowed. Values may have been cast. With
+   * `cast` and `columns`, fields beyond the last column may be `undefined`.
+   */
+  readonly fields: readonly unknown[];
+}
+
 /**
  * @deprecated Use the InfoField interface instead, the interface will disappear in future versions.
  */
@@ -206,7 +215,7 @@ export interface OptionsNormalized<T = string[], U = T> {
   /**
    * Alter and filter records by executing a user defined function.
    */
-  on_record?: (record: U, context: InfoRecord) => T | null | undefined;
+  on_record?: (record: U, context: OnRecordContext) => T | null | undefined;
   /**
    * Function called when an error occurred if the `skip_records_with_error`
    * option is activated.
@@ -380,8 +389,8 @@ export interface Options<T = string[], U = T> {
   /**
    * Alter and filter records by executing a user defined function.
    */
-  on_record?: (record: U, context: InfoRecord) => T | null | undefined | U;
-  onRecord?: (record: U, context: InfoRecord) => T | null | undefined | U;
+  on_record?: (record: U, context: OnRecordContext) => T | null | undefined | U;
+  onRecord?: (record: U, context: OnRecordContext) => T | null | undefined | U;
   /**
    * Function called when an error occurred if the `skip_records_with_error`
    * option is activated.
