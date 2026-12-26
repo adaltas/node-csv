@@ -207,6 +207,45 @@ describe("Option `cast`", function () {
       );
     });
 
+    it("skips discarded fields with relax_column_count_more", function (next) {
+      const values: string[] = [];
+      parse(
+        "1,2,3,4\n5,6",
+        {
+          columns: ["a", "b"],
+          relax_column_count_more: true,
+          cast: (value) => {
+            values.push(value);
+            return Number(value);
+          },
+        },
+        (err, records) => {
+          if (err) return next(err);
+          values.should.eql(["1", "2", "5", "6"]);
+          records.should.eql([
+            { a: 1, b: 2 },
+            { a: 5, b: 6 },
+          ]);
+          next();
+        },
+      );
+    });
+
+    it("casts extra array fields with relax_column_count_more", function (next) {
+      parse(
+        "1,2\n3,4,5",
+        { relax_column_count_more: true, cast: true },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([
+            [1, 2],
+            [3, 4, 5],
+          ]);
+          next();
+        },
+      );
+    });
+
     it("custom function with quoting context", function (next) {
       parse(
         '"2000-01-01",date1\n2025-12-31,"date2"\n2050-11-27,"date3"',
