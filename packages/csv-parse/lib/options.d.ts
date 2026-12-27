@@ -100,14 +100,19 @@ export interface ScoringFunctionInfo {
 
 export type ScoringFunction = (
   info: ScoringFunctionInfo,
-  options: ScoringFunctionOptions,
+  options: OptionDelimiterAuto,
 ) => number;
 
-export interface ScoringFunctionOptions {
+export interface OptionDelimiterAuto {
   preferred: Record<string, number>;
   score: ScoringFunction;
   size: number;
 }
+
+/**
+ * @deprecated Use `OptionDelimiterAuto` instead.
+ */
+export type ScoringFunctionOptions = OptionDelimiterAuto;
 
 export interface OptionsNormalized<T = string[], U = T> {
   auto_parse?: boolean | CastingFunction;
@@ -158,7 +163,7 @@ export interface OptionsNormalized<T = string[], U = T> {
   /**
    * Discover the field delimiter.
    */
-  delimiter_auto: ScoringFunctionOptions;
+  delimiter_auto: OptionDelimiterAuto;
   /**
    * Set the source and destination encoding, a value of `null` returns buffer instead of strings.
    */
