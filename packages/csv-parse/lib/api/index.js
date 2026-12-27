@@ -142,18 +142,16 @@ const transform = function (original_options = {}) {
       if (bomSkipped === false) {
         if (bom === false) {
           this.state.bomSkipped = true;
-        } else if (buf.length < 3) {
-          // No enough data
-          if (end === false) {
-            // Wait for more data
-            this.state.previousBuf = buf;
-            return;
-          }
+        } else if (buf.length < 3 && end === false) {
+          // Wait for enough data to check the longest BOM.
+          this.state.previousBuf = buf;
+          return;
         } else {
           for (const encoding in boms) {
-            if (boms[encoding].compare(buf, 0, boms[encoding].length) === 0) {
+            const bomLength = boms[encoding].length;
+            if (buf.length < bomLength) continue;
+            if (boms[encoding].compare(buf, 0, bomLength) === 0) {
               // Skip BOM
-              const bomLength = boms[encoding].length;
               this.state.bufBytesStart += bomLength;
               buf = buf.slice(bomLength);
               // Renormalize original options with the new encoding
