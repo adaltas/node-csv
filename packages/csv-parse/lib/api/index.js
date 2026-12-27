@@ -107,7 +107,7 @@ const transform = function (original_options = {}) {
         // Ensure that nextBuf is not concatenated a second time during buffer reconciliation
         nextBuf = undefined;
         // this.delimiterBufPrevious = delimiterBuf;
-        if (end || delimiterBuf.length > delimiter_auto.size) {
+        if (end === true || delimiterBuf.length > delimiter_auto.size) {
           this.options.delimiter = [
             Buffer.from(
               delimiter_discover(delimiterBuf, this.options.delimiter_auto),

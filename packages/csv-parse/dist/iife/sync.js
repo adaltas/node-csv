@@ -3102,7 +3102,7 @@ var csv_parse_sync = (function (exports) {
                     // Ensure that nextBuf is not concatenated a second time during buffer reconciliation
                     nextBuf = undefined;
                     // this.delimiterBufPrevious = delimiterBuf;
-                    if (end || delimiterBuf.length > delimiter_auto.size) {
+                    if (end === true || delimiterBuf.length > delimiter_auto.size) {
                       this.options.delimiter = [
                         Buffer.from(
                           delimiter_discover(delimiterBuf, this.options.delimiter_auto),
@@ -3594,7 +3594,17 @@ var csv_parse_sync = (function (exports) {
                           Object.hasOwn(obj, columns[i].name)
                         ) {
                           if (Array.isArray(obj[columns[i].name])) {
-                            obj[columns[i].name] = obj[columns[i].name].concat(record[i]);
+                            // Append in place instead of `concat`, which copies the
+                            // whole accumulated array for every duplicate column and
+                            // makes grouping quadratic in the number of duplicates.
+                            // The array is created internally above, so mutating it
+                            // is safe. Preserve `concat` semantics for array values
+                            // (e.g. returned by a `cast` function) by spreading them.
+                            if (Array.isArray(record[i])) {
+                              obj[columns[i].name].push(...record[i]);
+                            } else {
+                              obj[columns[i].name].push(record[i]);
+                            }
                           } else {
                             obj[columns[i].name] = [obj[columns[i].name], record[i]];
                           }
