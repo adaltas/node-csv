@@ -146,6 +146,26 @@ describe("Option `cast`", function () {
       );
     });
 
+    it("exposes the column key when casting headers with the same label", function () {
+      const data = stringifySync(
+        [{ billing: { city: "Paris" }, shipping: { city: "Lyon" } }],
+        {
+          header: true,
+          columns: [
+            { key: "shipping.city", header: "City" },
+            { key: "billing.city", header: "City" },
+          ],
+          cast: {
+            string: (value, context) =>
+              context.header && context.column === "shipping.city"
+                ? `Shipping ${value}`
+                : value,
+          },
+        },
+      );
+      data.should.eql("Shipping City,City\nLyon,Paris\n");
+    });
+
     for (const eof of [true, false]) {
       it(`header with eof ${eof}`, function (next) {
         stringify(

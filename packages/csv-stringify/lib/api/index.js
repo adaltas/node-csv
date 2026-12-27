@@ -122,7 +122,10 @@ const stringifier = function (options, state, info) {
           const field = chunk[i];
           const [err, value] = this.__cast(field, {
             index: i,
-            column: i,
+            column:
+              chunkIsHeader && typeof columns[i].key === "string"
+                ? columns[i].key
+                : i,
             records: this.info.records,
             header: chunkIsHeader,
           });
