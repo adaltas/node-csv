@@ -300,15 +300,17 @@ const stringifier = function (options, state, info) {
       }
       let err;
       let headers = this.options.columns.map((column) => column.header);
-      if (this.options.eof) {
-        [err, headers] = this.stringify(headers, true);
-        headers += this.options.record_delimiter;
-      } else {
-        [err, headers] = this.stringify(headers, true);
-      }
+      [err, headers] = this.stringify(headers, true);
       if (err) return err;
       if (this.options.header_as_comment) {
-        headers = this.options.header_as_comment + " " + headers;
+        // A header with a line break spans several lines, comment each of them
+        const prefix = this.options.header_as_comment + " ";
+        headers =
+          prefix +
+          headers.replace(/\r\n|\r|\n/g, (linebreak) => linebreak + prefix);
+      }
+      if (this.options.eof) {
+        headers += this.options.record_delimiter;
       }
       push(headers);
     },

@@ -92,4 +92,39 @@ describe("Option `header_as_comment`", function () {
       },
     );
   });
+
+  it("comments every line of a header with line breaks", function (next) {
+    stringify(
+      [["val1", "val2", "val3"]],
+      {
+        columns: ["a\nb", "c\r\nd", "e\rf"],
+        header: true,
+        header_as_comment: true,
+      },
+      (err, data) => {
+        if (err) return next(err);
+        data.should.eql(
+          '# "a\n# b","c\r\n# d","e\r# f"\n' + "val1,val2,val3\n",
+        );
+        next();
+      },
+    );
+  });
+
+  it("does not comment the line after the header", function (next) {
+    stringify(
+      [["val1"]],
+      {
+        columns: ["a\nb"],
+        header: true,
+        header_as_comment: "//",
+        record_delimiter: "windows",
+      },
+      (err, data) => {
+        if (err) return next(err);
+        data.should.eql("// a\n// b\r\nval1\r\n");
+        next();
+      },
+    );
+  });
 });
