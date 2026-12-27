@@ -3016,7 +3016,8 @@ var csv_parse_sync = (function (exports) {
               // Buffer.from('EFBBBF', 'hex')
               utf8: Buffer.from([239, 187, 191]),
               // Note, the following are equals:
-              // Buffer.from "\ufeff", 'utf16le
+              // Buffer.from("\ufeff", 'utf16le)
+              // Buffer.from([0xff, 0xfe]);
               // Buffer.from([255, 254])
               utf16le: Buffer.from([255, 254]),
             };
