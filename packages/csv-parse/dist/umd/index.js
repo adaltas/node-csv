@@ -5420,7 +5420,7 @@
                   "CSV_INVALID_OPTION_GROUP_COLUMNS_BY_NAME",
                   [
                     "Invalid option group_columns_by_name:",
-                    "expect an boolean,",
+                    "expect a boolean,",
                     `got ${JSON.stringify(options.group_columns_by_name)}`,
                   ],
                   options,
@@ -6661,7 +6661,6 @@
                   }
                   if (this.state.recordHasError === true) {
                     this.__resetRecord();
-                    this.state.recordHasError = false;
                     return;
                   }
                   this.info.records++;
@@ -6679,7 +6678,17 @@
                           Object.hasOwn(obj, columns[i].name)
                         ) {
                           if (Array.isArray(obj[columns[i].name])) {
-                            obj[columns[i].name] = obj[columns[i].name].concat(record[i]);
+                            // Append in place instead of `concat`, which copies the
+                            // whole accumulated array for every duplicate column and
+                            // makes grouping quadratic in the number of duplicates.
+                            // The array is created internally above, so mutating it
+                            // is safe. Preserve `concat` semantics for array values
+                            // (e.g. returned by a `cast` function) by spreading them.
+                            if (Array.isArray(record[i])) {
+                              obj[columns[i].name].push(...record[i]);
+                            } else {
+                              obj[columns[i].name].push(record[i]);
+                            }
                           } else {
                             obj[columns[i].name] = [obj[columns[i].name], record[i]];
                           }
@@ -6785,6 +6794,7 @@
                     this.state.rawBuffer.reset();
                   }
                   this.state.error = undefined;
+                  this.state.recordHasError = false;
                   this.state.record = [];
                   this.state.record_length = 0;
                 },
@@ -6833,15 +6843,13 @@
                 },
                 // Return a tuple with the error and the casted value
                 __cast: function (field) {
-                  const { columns, relax_column_count } = this.options;
-                  const isColumns = Array.isArray(columns);
-                  // Dont loose time calling cast
-                  // because the final record is an object
-                  // and this field can't be associated to a key present in columns
+                  const { columns, relax_column_count, relax_column_count_more } =
+                    this.options;
+                  // Object records discard extra fields that have no matching column.
                   if (
-                    isColumns === true &&
-                    relax_column_count &&
-                    this.options.columns.length <= this.state.record.length
+                    Array.isArray(columns) && // Final record is an object
+                    (relax_column_count || relax_column_count_more) && // Relax columns count is activated
+                    this.state.record.length >= columns.length // Current field is not associated with a column (an object property)
                   ) {
                     return [undefined, undefined];
                   }
@@ -6854,7 +6862,7 @@
                     }
                   }
                   if (this.__isFloat(field)) {
-                    return [undefined, parseFloat(field)];
+                    return [undefined, Number(field)];
                   } else if (this.options.cast_date !== false) {
                     const info = this.__infoField();
                     return [undefined, this.options.cast_date.call(null, field, info)];
@@ -7061,6 +7069,7 @@
               // Implementation of `Transform._transform`
               _transform(buf, _, callback) {
                 if (this.state.stop === true) {
+                  callback();
                   return;
                 }
                 const err = this.api.parse(
@@ -7071,27 +7080,32 @@
                   },
                   () => {
                     this.push(null);
-                    this.end();
-                    // Fix #333 and break #410
-                    //   ko: api.stream.iterator.coffee
-                    //   ko with v21.4.0, ok with node v20.5.1: api.stream.finished # aborted (with generate())
-                    //   ko: api.stream.finished # aborted (with Readable)
-                    // this.destroy()
-                    // Fix #410 and partially break #333
-                    //   ok: api.stream.iterator.coffee
-                    //   ok: api.stream.finished # aborted (with generate())
-                    //   broken: api.stream.finished # aborted (with Readable)
-                    this.on("end", this.destroy);
+                    // Let buffered records be consumed before closing the writable side.
+                    // The source can still write chunks before the readable end event.
+                    this.on("end", () => {
+                      this.end(() => {
+                        // The stream polyfill of the browser builds has no `destroy` (#409)
+                        if (typeof this.destroy === "function") {
+                          this.destroy();
+                        }
+                      });
+                    });
                   },
                 );
                 if (err !== undefined) {
                   this.state.stop = true;
                 }
-                callback(err);
+                // Hold back upstream input until the final records have been consumed.
+                if (err === undefined && this.state.stop && !this.readableEnded) {
+                  this.once("end", callback);
+                } else {
+                  callback(err);
+                }
               }
               // Implementation of `Transform._flush`
               _flush(callback) {
                 if (this.state.stop === true) {
+                  callback();
                   return;
                 }
                 const err = this.api.parse(
@@ -7102,7 +7116,9 @@
                   },
                   () => {
                     this.push(null);
-                    this.on("end", this.destroy);
+                    if (typeof this.destroy === "function") {
+                      this.on("end", this.destroy);
+                    }
                   },
                 );
                 callback(err);
@@ -7134,13 +7150,11 @@
               const parser = new Parser(options);
               if (callback) {
                 const records =
-                  options === undefined || options.objname === undefined
-                    ? []
-                    : Object.create(null);
+                  parser.options.objname === undefined ? [] : Object.create(null);
                 parser.on("readable", function () {
                   let record;
                   while ((record = this.read()) !== null) {
-                    if (options === undefined || options.objname === undefined) {
+                    if (parser.options.objname === undefined) {
                       records.push(record);
                     } else {
                       Object.assign(records, {

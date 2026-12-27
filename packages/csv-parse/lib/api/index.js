@@ -768,9 +768,9 @@ const transform = function (original_options = {}) {
         this.options;
       // Object records discard extra fields that have no matching column.
       if (
-        Array.isArray(columns) &&
-        (relax_column_count || relax_column_count_more) &&
-        this.state.record.length >= columns.length
+        Array.isArray(columns) && // Final record is an object
+        (relax_column_count || relax_column_count_more) && // Relax columns count is activated
+        this.state.record.length >= columns.length // Current field is not associated with a column (an object property)
       ) {
         return [undefined, undefined];
       }
