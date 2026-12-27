@@ -75,6 +75,12 @@ parser.write("someone:x:1022:1022::/home/someone:/bin/bash\n");
 parser.end();
 ```
 
+## Development
+
+From the repository root, run `npm ci` to install dependencies, then `npm run test` to run the workspace test suites, including TypeScript checks and [Mocha](https://mochajs.org/) tests.
+
+The test suite also runs on [GitHub Actions](https://github.com/adaltas/node-csv/blob/master/.github/workflows/publish.yml), where the tested Node.js versions are defined.
+
 ## Contributors
 
 The project is sponsored by [Adaltas](https://www.adaltas.com), an Big Data consulting firm based in Paris, France.
