@@ -20,6 +20,7 @@ util.inherits(Generator, stream.Readable);
 
 // Stop the generation.
 Generator.prototype.end = function () {
+  this.state.ended = true;
   this.push(null);
 };
 // Put new data into the read queue.
@@ -34,28 +35,28 @@ Generator.prototype.__read = function (size) {
     this.state,
     size,
     (chunk) => {
-      this.__push(chunk);
+      this.__schedule(() => {
+        this.state.count_written++;
+        this.push(chunk);
+      });
     },
     (err) => {
-      if (err) {
-        this.destroy(err);
-      } else {
-        this.push(null);
-      }
+      this.__schedule(() => {
+        if (err) {
+          this.destroy(err);
+        } else {
+          this.push(null);
+        }
+      });
     },
   );
 };
-// Put new data into the read queue.
-Generator.prototype.__push = function (record) {
-  const push = () => {
-    this.state.count_written++;
-    this.push(record);
-    if (this.state.end === true) {
-      return this.push(null);
-    }
-  };
-  if (this.options.sleep > 0) setTimeout(push, this.options.sleep);
-  else push();
+// Apply the `sleep` option. Pushing chunks and closing the stream go through
+// the same queue, timers of equal duration fire in order, the stream is
+// closed after its last chunk.
+Generator.prototype.__schedule = function (fn) {
+  if (this.options.sleep > 0) setTimeout(fn, this.options.sleep);
+  else fn();
 };
 
 const generate = function () {

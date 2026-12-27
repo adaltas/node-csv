@@ -5,7 +5,7 @@ Please look at the [project documentation](https://csv.js.org/generate/) for
 additional information.
 */
 
-import { Generator } from "./index.js";
+import { normalize_options, init_state, read } from "./api/index.js";
 
 const generate = function (options) {
   if (typeof options === "string" && /\d+/.test(options)) {
@@ -19,18 +19,26 @@ const generate = function (options) {
   if (!Number.isInteger(options.length)) {
     throw Error("Invalid Argument: length is not defined");
   }
+  options = normalize_options(options);
+  const state = init_state(options);
   const chunks = [];
   let work = true;
-  const generator = new Generator(options);
-  generator.push = function (chunk) {
-    if (chunk === null) {
-      return (work = false);
-    }
-    chunks.push(chunk);
-  };
+  let error;
   while (work) {
-    generator.__read(options.highWaterMark);
+    read(
+      options,
+      state,
+      options.highWaterMark,
+      (chunk) => {
+        chunks.push(chunk);
+      },
+      (err) => {
+        error = err;
+        work = false;
+      },
+    );
   }
+  if (error) throw error;
   if (!options.objectMode) {
     return chunks.join("");
   } else {

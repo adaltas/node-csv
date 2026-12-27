@@ -31,4 +31,14 @@ describe("api sync", function () {
     const data = generate({ length: 1000, objectMode: true });
     data.length.should.eql(1000);
   });
+
+  it("throw error if a column function returns an invalid value", function () {
+    (() => generate({ length: 2, columns: [() => ({})] })).should.throw(
+      /^INVALID_VALUE:/,
+    );
+  });
+
+  it("ignore the sleep option", function () {
+    generate({ length: 2, columns: [() => "a"], sleep: 10 }).should.eql("a\na");
+  });
 });

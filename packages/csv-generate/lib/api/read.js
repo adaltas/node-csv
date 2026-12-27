@@ -1,5 +1,9 @@
+// Generate records until `size` is reached. Chunks are emitted with `push`.
+// The end of the generation is signaled once by calling `close`, after the
+// last chunk is pushed or with an error.
 const read = (options, state, size, push, close) => {
-  // Already started
+  // Generation is over, nothing to emit
+  if (state.ended) return;
   const data = [];
   let recordsLength = 0;
   // Get remaining buffer when fixedSize is enable
@@ -16,27 +20,30 @@ const read = (options, state, size, push, close) => {
       state.fixed_size_buffer = "";
     }
   }
-  // eslint-disable-next-line
-  while(true){
+  while (true) {
     // Exit
     if (
       state.count_created === options.length ||
       (options.end && Date.now() > options.end) ||
       (options.duration && Date.now() > state.start_time + options.duration)
     ) {
+      state.ended = true;
       // Flush
-      if (data.length) {
-        if (options.objectMode) {
-          for (const record of data) {
-            push(record);
-          }
-        } else {
-          push(data.join("") + (options.eof ? options.eof : ""));
+      if (options.objectMode) {
+        for (const record of data) {
+          push(record);
         }
-        state.end = true;
       } else {
-        close();
+        // The eof is written once after the last record, whether the record
+        // is flushed now or was pushed by a previous call
+        const chunk =
+          data.join("") +
+          (options.eof && state.count_created > 0 ? options.eof : "");
+        if (chunk.length) {
+          push(chunk);
+        }
       }
+      close();
       return;
     }
     // Create the record
@@ -46,6 +53,7 @@ const read = (options, state, size, push, close) => {
       const result = fn({ options: options, state: state });
       const type = typeof result;
       if (result !== null && type !== "string" && type !== "number") {
+        state.ended = true;
         close(
           Error(
             [

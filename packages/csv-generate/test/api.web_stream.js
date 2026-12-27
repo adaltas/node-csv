@@ -56,4 +56,12 @@ describe("api stream", function () {
     }
     records.length.should.eql(10);
   });
+
+  it("propagate column function errors", async function () {
+    const reader = generateStream({
+      length: 2,
+      columns: [() => ({})],
+    }).getReader();
+    await reader.read().should.be.rejectedWith(/^INVALID_VALUE:/);
+  });
 });

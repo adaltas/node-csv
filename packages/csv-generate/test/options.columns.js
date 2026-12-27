@@ -142,6 +142,7 @@ describe("Option `columns`", function () {
             fixed_size_buffer: "",
             count_written: 0,
             count_created: 0,
+            ended: false,
           },
         ]);
         next();
