@@ -5735,19 +5735,21 @@ var csv_stringify = (function (exports) {
             // https://owasp.org/www-community/attacks/CSV_Injection
             // http://georgemauer.net/2017/10/07/csv-injection.html
             // Apple Numbers unicode normalization is empirical from testing
-            if (escape_formulas) {
+            if (escape_formulas === true) {
               switch (value[0]) {
+                // Same as +; the exception lets negative numbers through.
                 case "-":
                   if (typeof field === "number" || typeof field === "bigint") {
                     break;
                   }
                   value = `'${value}`;
                   break;
-                case "=":
-                case "+":
-                case "@":
-                case "\t":
-                case "\r":
+                case "=": // Starts a formula in every spreadsheet.
+                case "+": // Excel and LibreOffice treat +… as a formula (a habit inherited from Lotus 1-2-3).
+                case "@": // Lotus 1-2-3 function prefix (@SUM(…)), still accepted by Excel.
+                case "\t": // `0x09` Applications trim leading whitespace and control characters, so \t=cmd… becomes =cmd….
+                case "\r": // `CR`, `0x0D` Same reason as tab.
+                case "\n": // `LF`, `0x0A` Same reason as tab.
                 case "\uFF1D": // Unicode '='
                 case "\uFF0B": // Unicode '+'
                 case "\uFF0D": // Unicode '-'
