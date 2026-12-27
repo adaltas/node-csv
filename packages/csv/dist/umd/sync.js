@@ -5241,8 +5241,15 @@
               // Get remaining buffer when fixedSize is enable
               if (options.fixedSize) {
                 recordsLength = state.fixed_size_buffer.length;
+                if (size > 0 && recordsLength > size) {
+                  const chunk = state.fixed_size_buffer.substr(0, size);
+                  state.fixed_size_buffer = state.fixed_size_buffer.substr(size);
+                  push(chunk);
+                  return;
+                }
                 if (recordsLength !== 0) {
                   data.push(state.fixed_size_buffer);
+                  state.fixed_size_buffer = "";
                 }
               }
               // eslint-disable-next-line
@@ -5778,7 +5785,7 @@
                   "CSV_INVALID_OPTION_GROUP_COLUMNS_BY_NAME",
                   [
                     "Invalid option group_columns_by_name:",
-                    "expect an boolean,",
+                    "expect a boolean,",
                     `got ${JSON.stringify(options.group_columns_by_name)}`,
                   ],
                   options,
@@ -7019,7 +7026,6 @@
                   }
                   if (this.state.recordHasError === true) {
                     this.__resetRecord();
-                    this.state.recordHasError = false;
                     return;
                   }
                   this.info.records++;
@@ -7143,6 +7149,7 @@
                     this.state.rawBuffer.reset();
                   }
                   this.state.error = undefined;
+                  this.state.recordHasError = false;
                   this.state.record = [];
                   this.state.record_length = 0;
                 },
@@ -7212,7 +7219,7 @@
                     }
                   }
                   if (this.__isFloat(field)) {
-                    return [undefined, parseFloat(field)];
+                    return [undefined, Number(field)];
                   } else if (this.options.cast_date !== false) {
                     const info = this.__infoField();
                     return [undefined, this.options.cast_date.call(null, field, info)];
@@ -7406,8 +7413,9 @@
               if (typeof data === "string") {
                 data = Buffer.from(data);
               }
-              const records = opts && opts.objname ? Object.create(null) : [];
               const parser = transform$1(opts);
+              const records =
+                parser.options.objname === undefined ? [] : Object.create(null);
               const push = (record) => {
                 if (parser.options.objname === undefined) records.push(record);
                 else {
@@ -7650,6 +7658,17 @@
                   ]),
                 ];
               }
+              // Normalize option `relax_quotes`
+              if (options.relax_quotes === undefined || options.relax_quotes === null) {
+                options.relax_quotes = false;
+              } else if (typeof options.relax_quotes !== "boolean") {
+                return [
+                  new CsvError("CSV_OPTION_RELAX_QUOTES_INVALID_TYPE", [
+                    "option `relax_quotes` must be a boolean,",
+                    `got ${JSON.stringify(options.relax_quotes)}`,
+                  ]),
+                ];
+              }
               // Normalize option `quoted`
               if (options.quoted === undefined || options.quoted === null) {
                 options.quoted = false;
@@ -7786,6 +7805,8 @@
               // Normalize option `cast`
               if (options.cast === undefined || options.cast === null) {
                 options.cast = {};
+              } else {
+                options.cast = { ...options.cast };
               }
               // Normalize option cast.bigint
               if (options.cast.bigint === undefined || options.cast.bigint === null) {
@@ -8034,12 +8055,11 @@
                         value !== undefined &&
                         value !== null
                       ) {
-                        if (err)
-                          return [
-                            Error(
-                              `Invalid Casting Value: returned value must return a string, null or undefined, got ${JSON.stringify(value)}`,
-                            ),
-                          ];
+                        return [
+                          Error(
+                            `Invalid Casting Value: returned value must return a string, null or undefined, got ${JSON.stringify(value)}`,
+                          ),
+                        ];
                       }
                       // Merge global options with the ones returned by cast
                       options = { ...this.options, ...options };
@@ -8060,6 +8080,7 @@
                       delimiter,
                       escape,
                       quote,
+                      relax_quotes,
                       quoted,
                       quoted_empty,
                       quoted_string,
@@ -8102,19 +8123,21 @@
                       // https://owasp.org/www-community/attacks/CSV_Injection
                       // http://georgemauer.net/2017/10/07/csv-injection.html
                       // Apple Numbers unicode normalization is empirical from testing
-                      if (escape_formulas) {
+                      if (escape_formulas === true) {
                         switch (value[0]) {
+                          // Same as +; the exception lets negative numbers through.
                           case "-":
                             if (typeof field === "number" || typeof field === "bigint") {
                               break;
                             }
                             value = `'${value}`;
                             break;
-                          case "=":
-                          case "+":
-                          case "@":
-                          case "\t":
-                          case "\r":
+                          case "=": // Starts a formula in every spreadsheet.
+                          case "+": // Excel and LibreOffice treat +… as a formula (a habit inherited from Lotus 1-2-3).
+                          case "@": // Lotus 1-2-3 function prefix (@SUM(…)), still accepted by Excel.
+                          case "\t": // `0x09` Applications trim leading whitespace and control characters, so \t=cmd… becomes =cmd….
+                          case "\r": // `CR`, `0x0D` Same reason as tab.
+                          case "\n": // `LF`, `0x0A` Same reason as tab.
                           case "\uFF1D": // Unicode '='
                           case "\uFF0B": // Unicode '+'
                           case "\uFF0D": // Unicode '-'
@@ -8124,16 +8147,20 @@
                         }
                       }
                       const shouldQuote =
-                        containsQuote === true ||
+                        (containsQuote === true &&
+                          (relax_quotes === false ||
+                            value.trimStart().startsWith(quote))) ||
                         containsdelimiter ||
                         containsRecordDelimiter ||
                         quoted ||
                         quotedString ||
                         quotedMatch;
+                      // Escape all escape characters if quoted
                       if (shouldQuote === true && containsEscape === true) {
                         value = value.replaceAll(escape, () => escape + escape);
                       }
-                      if (containsQuote === true) {
+                      // Escape all quote characters if quoted
+                      if (shouldQuote === true) {
                         value = value.replaceAll(quote, () => escape + quote);
                       }
                       if (shouldQuote === true) {
@@ -8299,7 +8326,7 @@
                 if (l === 1) {
                   // sync
                   const result = this.handler.call(this, chunk, this.options.params);
-                  if (result && result.then) {
+                  if (result && typeof result.then === "function") {
                     result.then(
                       (result) => {
                         this.__done(null, [result], cb);
@@ -8392,7 +8419,7 @@
               }
               // Validate arguments
               let expected_handler_length = 1;
-              if (options.params) {
+              if (options.params !== undefined && options.params !== null) {
                 expected_handler_length++;
               }
               if (handler.length > expected_handler_length) {

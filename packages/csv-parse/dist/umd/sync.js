@@ -2339,7 +2339,7 @@
                   "CSV_INVALID_OPTION_GROUP_COLUMNS_BY_NAME",
                   [
                     "Invalid option group_columns_by_name:",
-                    "expect an boolean,",
+                    "expect a boolean,",
                     `got ${JSON.stringify(options.group_columns_by_name)}`,
                   ],
                   options,
@@ -3580,7 +3580,6 @@
                   }
                   if (this.state.recordHasError === true) {
                     this.__resetRecord();
-                    this.state.recordHasError = false;
                     return;
                   }
                   this.info.records++;
@@ -3704,6 +3703,7 @@
                     this.state.rawBuffer.reset();
                   }
                   this.state.error = undefined;
+                  this.state.recordHasError = false;
                   this.state.record = [];
                   this.state.record_length = 0;
                 },
@@ -3773,7 +3773,7 @@
                     }
                   }
                   if (this.__isFloat(field)) {
-                    return [undefined, parseFloat(field)];
+                    return [undefined, Number(field)];
                   } else if (this.options.cast_date !== false) {
                     const info = this.__infoField();
                     return [undefined, this.options.cast_date.call(null, field, info)];
@@ -3967,8 +3967,9 @@
               if (typeof data === "string") {
                 data = Buffer.from(data);
               }
-              const records = opts && opts.objname ? Object.create(null) : [];
               const parser = transform(opts);
+              const records =
+                parser.options.objname === undefined ? [] : Object.create(null);
               const push = (record) => {
                 if (parser.options.objname === undefined) records.push(record);
                 else {

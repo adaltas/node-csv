@@ -365,7 +365,7 @@ const normalize_options = function (opts) {
       "CSV_INVALID_OPTION_GROUP_COLUMNS_BY_NAME",
       [
         "Invalid option group_columns_by_name:",
-        "expect an boolean,",
+        "expect a boolean,",
         `got ${JSON.stringify(options.group_columns_by_name)}`,
       ],
       options,
@@ -1606,7 +1606,6 @@ const transform = function (original_options = {}) {
       }
       if (this.state.recordHasError === true) {
         this.__resetRecord();
-        this.state.recordHasError = false;
         return;
       }
       this.info.records++;
@@ -1730,6 +1729,7 @@ const transform = function (original_options = {}) {
         this.state.rawBuffer.reset();
       }
       this.state.error = undefined;
+      this.state.recordHasError = false;
       this.state.record = [];
       this.state.record_length = 0;
     },
@@ -1799,7 +1799,7 @@ const transform = function (original_options = {}) {
         }
       }
       if (this.__isFloat(field)) {
-        return [undefined, parseFloat(field)];
+        return [undefined, Number(field)];
       } else if (this.options.cast_date !== false) {
         const info = this.__infoField();
         return [undefined, this.options.cast_date.call(null, field, info)];
