@@ -3760,15 +3760,13 @@ var csv_parse_sync = (function (exports) {
                 },
                 // Return a tuple with the error and the casted value
                 __cast: function (field) {
-                  const { columns, relax_column_count } = this.options;
-                  const isColumns = Array.isArray(columns);
-                  // Dont loose time calling cast
-                  // because the final record is an object
-                  // and this field can't be associated to a key present in columns
+                  const { columns, relax_column_count, relax_column_count_more } =
+                    this.options;
+                  // Object records discard extra fields that have no matching column.
                   if (
-                    isColumns === true &&
-                    relax_column_count &&
-                    this.options.columns.length <= this.state.record.length
+                    Array.isArray(columns) && // Final record is an object
+                    (relax_column_count || relax_column_count_more) && // Relax columns count is activated
+                    this.state.record.length >= columns.length // Current field is not associated with a column (an object property)
                   ) {
                     return [undefined, undefined];
                   }
