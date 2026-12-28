@@ -27,15 +27,17 @@ const normalize_columns = function (columns) {
         column !== null &&
         !Array.isArray(column)
       ) {
-        if (!column.key) {
+        const key = column.key;
+        if (!key) {
           return [
             Error('Invalid column definition: property "key" is required'),
           ];
         }
-        if (column.header === undefined) {
-          column.header = column.key;
-        }
-        newcolumns.push(column);
+        newcolumns.push(
+          column.header === undefined
+            ? { ...column, key, header: key }
+            : column,
+        );
       } else {
         return [
           Error("Invalid column definition: expect a string or an object"),
