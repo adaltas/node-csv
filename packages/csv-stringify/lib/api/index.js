@@ -303,11 +303,14 @@ const stringifier = function (options, state, info) {
       [err, headers] = this.stringify(headers, true);
       if (err) return err;
       if (this.options.header_as_comment) {
-        // A header with a line break spans several lines, comment each of them
+        // A comment ends at the record delimiter, so a column name containing
+        // it spans several comment lines
         const prefix = this.options.header_as_comment + " ";
-        headers =
-          prefix +
-          headers.replace(/\r\n|\r|\n/g, (linebreak) => linebreak + prefix);
+        const delimiter = this.options.record_delimiter;
+        headers = prefix + headers;
+        if (delimiter.length > 0) {
+          headers = headers.split(delimiter).join(delimiter + prefix);
+        }
       }
       if (this.options.eof) {
         headers += this.options.record_delimiter;

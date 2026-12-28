@@ -93,19 +93,18 @@ describe("Option `header_as_comment`", function () {
     );
   });
 
-  it("comments every line of a header with line breaks", function (next) {
+  it("comments after each record delimiter found in the header", function (next) {
     stringify(
-      [["val1", "val2", "val3"]],
+      [["val1", "val2"]],
       {
-        columns: ["a\nb", "c\r\nd", "e\rf"],
+        columns: ["a|b", "c\nd"],
         header: true,
         header_as_comment: true,
+        record_delimiter: "|",
       },
       (err, data) => {
         if (err) return next(err);
-        data.should.eql(
-          '# "a\n# b","c\r\n# d","e\r# f"\n' + "val1,val2,val3\n",
-        );
+        data.should.eql('# "a|# b",c\nd|val1,val2|');
         next();
       },
     );
@@ -115,14 +114,14 @@ describe("Option `header_as_comment`", function () {
     stringify(
       [["val1"]],
       {
-        columns: ["a\nb"],
+        columns: ["a\r\nb"],
         header: true,
         header_as_comment: "//",
         record_delimiter: "windows",
       },
       (err, data) => {
         if (err) return next(err);
-        data.should.eql("// a\n// b\r\nval1\r\n");
+        data.should.eql('// "a\r\n// b"\r\nval1\r\n');
         next();
       },
     );
