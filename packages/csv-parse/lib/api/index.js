@@ -93,7 +93,10 @@ const transform = function (original_options = {}) {
         escapeIsQuote,
       } = this.state;
       // Automatic delimiter discovery
-      if (!delimiterDiscovered && delimiter_auto) {
+      // There is nothing to discover when the stream ends without any data
+      const isEmpty =
+        nextBuf === undefined && delimiterBufPrevious === undefined;
+      if (!delimiterDiscovered && delimiter_auto && !isEmpty) {
         let delimiterBuf;
         if (delimiterBufPrevious === undefined) {
           delimiterBuf = nextBuf;
