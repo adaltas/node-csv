@@ -262,7 +262,7 @@ const transform = function (original_options = {}) {
               ) {
                 pos += escape.length - 1;
               } else if (
-                !nextChr ||
+                nextChr === undefined ||
                 isNextChrDelimiter ||
                 isNextChrRecordDelimiter ||
                 isNextChrComment ||
