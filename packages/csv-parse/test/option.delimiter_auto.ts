@@ -65,6 +65,15 @@ describe("Option `delimiter_auto`", function () {
     char_codes.length.should.eql(127);
   });
 
+  it("stream empty", function (next) {
+    const parser = parse({ delimiter_auto: true }, (err, data) => {
+      if (err) return next(err);
+      data.should.eql([]);
+      next();
+    });
+    parser.end();
+  });
+
   it("stream smaller than size", function (next) {
     let content = "";
     for (let i = 0; i < 10; i++) {
