@@ -1,3 +1,5 @@
+import "should";
+import vm from "node:vm";
 import { stringify } from "../lib/index.js";
 
 describe("types", function () {
@@ -6,6 +8,15 @@ describe("types", function () {
       const date = new Date();
       stringify([{ value: date }], (err, data) => {
         if (!err) data.should.eql(date.getTime() + "\n");
+        next(err);
+      });
+    });
+
+    it("should map date from another realm to getTime", function (next) {
+      const date = vm.runInNewContext("new Date(0)");
+      (date instanceof Date).should.be.false();
+      stringify([{ value: date }], (err, data) => {
+        if (!err) data.should.eql("0\n");
         next(err);
       });
     });

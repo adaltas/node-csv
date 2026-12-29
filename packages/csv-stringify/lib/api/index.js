@@ -1,4 +1,5 @@
 import { get } from "../utils/get.js";
+import { is_date } from "../utils/is_date.js";
 import { is_object } from "../utils/is_object.js";
 import { normalize_columns } from "./normalize_columns.js";
 import { normalize_options } from "./normalize_options.js";
@@ -33,22 +34,6 @@ const matches_quoted_match = function (value, quoted_match) {
       ? value.indexOf(pattern) !== -1
       : value.search(pattern) !== -1,
   );
-};
-
-const is_cross_realm_date = function (value) {
-  try {
-    if (
-      Object.prototype.toString.call(value) !== "[object Date]" &&
-      !(Symbol.toStringTag in value)
-    ) {
-      return false;
-    }
-    Date.prototype.getTime.call(value);
-    return true;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- The browser build parser requires a catch binding.
-  } catch (err) {
-    return false;
-  }
 };
 
 const stringifier = function (options, state, info) {
@@ -340,10 +325,7 @@ const stringifier = function (options, state, info) {
           return [undefined, this.options.cast.number(value, context)];
         } else if (type === "boolean") {
           return [undefined, this.options.cast.boolean(value, context)];
-        } else if (
-          value instanceof Date ||
-          (type === "object" && value !== null && is_cross_realm_date(value))
-        ) {
+        } else if (is_date(value)) {
           return [undefined, this.options.cast.date(value, context)];
         } else if (type === "object" && value !== null) {
           return [undefined, this.options.cast.object(value, context)];
