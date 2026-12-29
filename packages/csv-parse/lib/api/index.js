@@ -38,6 +38,22 @@ const transform = function (original_options = {}) {
     records: 0,
   };
   const options = normalize_options(original_options);
+  let recordDelimiterCandidates, recordDelimiterEncoding;
+  const getRecordDelimiterCandidates = function (encoding) {
+    if (
+      recordDelimiterCandidates === undefined ||
+      recordDelimiterEncoding !== encoding
+    ) {
+      // Try CRLF before CR, using the current encoding after BOM detection.
+      recordDelimiterCandidates = [
+        Buffer.from("\r\n", encoding),
+        Buffer.from("\n", encoding),
+        Buffer.from("\r", encoding),
+      ];
+      recordDelimiterEncoding = encoding;
+    }
+    return recordDelimiterCandidates;
+  };
   return {
     info: info,
     original_options: original_options,
@@ -51,14 +67,9 @@ const transform = function (original_options = {}) {
       const numOfCharLeft = bufLen - i - 1;
       const requiredLength = Math.max(
         needMoreDataSize,
-        // Skip if the remaining buffer smaller than record delimiter
-        // If "record_delimiter" is yet to be discovered:
-        // 1. It is equals to `[]` and "recordDelimiterMaxLength" equals `0`
-        // 2. We set the length to windows line ending in the current encoding
-        // Note, that encoding is known from user or bom discovery at that point
-        // recordDelimiterMaxLength,
+        // Allow for CRLF until the record delimiter is known.
         recordDelimiterMaxLength === 0
-          ? Buffer.from("\r\n", encoding).length
+          ? getRecordDelimiterCandidates(encoding)[0].length
           : recordDelimiterMaxLength,
         // Skip if remaining buffer can be an escaped quote
         quoting ? (escape === null ? 0 : escape.length) + quote.length : 0,
@@ -891,16 +902,7 @@ const transform = function (original_options = {}) {
       return 0;
     },
     __autoDiscoverRecordDelimiter: function (buf, pos) {
-      const { encoding } = this.options;
-      // Note, we don't need to cache this information in state,
-      // It is only called on the first line until we find out a suitable
-      // record delimiter.
-      const rds = [
-        // Important, the windows line ending must be before mac os 9
-        Buffer.from("\r\n", encoding),
-        Buffer.from("\n", encoding),
-        Buffer.from("\r", encoding),
-      ];
+      const rds = getRecordDelimiterCandidates(this.options.encoding);
       loop: for (let i = 0; i < rds.length; i++) {
         const l = rds[i].length;
         for (let j = 0; j < l; j++) {
@@ -908,7 +910,8 @@ const transform = function (original_options = {}) {
             continue loop;
           }
         }
-        this.options.record_delimiter.push(rds[i]);
+        // Each discovery exposes a separately mutable buffer in the options.
+        this.options.record_delimiter.push(Buffer.from(rds[i]));
         this.state.recordDelimiterMaxLength = rds[i].length;
         return rds[i].length;
       }
