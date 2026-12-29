@@ -253,12 +253,51 @@ describe("Option `quote`", function () {
   describe('error "Invalid Closing Quote"', function () {
     it("when followed by a character", function (next) {
       parse('""!', { quote: '"', escape: '"' }, (err) => {
-        if (!err) return next(Error("Invalid assessment"));
+        if (!err)
+          return next(Error("Expected invalid closing quote to be thrown."));
         assert_error(err, {
           message:
             'Invalid Closing Quote: got "!" at line 1 instead of delimiter, record delimiter, trimable character (if activated) or comment',
           code: "CSV_INVALID_CLOSING_QUOTE",
         });
+        next();
+      });
+    });
+
+    it("when followed by a NUL byte", function (next) {
+      parse('"a"\x00b', { quote: '"', escape: '"' }, (err) => {
+        if (!err)
+          return next(Error("Expected invalid closing quote to be thrown."));
+        assert_error(err, {
+          message:
+            'Invalid Closing Quote: got "\x00" at line 1 instead of delimiter, record delimiter, trimable character (if activated) or comment',
+          code: "CSV_INVALID_CLOSING_QUOTE",
+        });
+        next();
+      });
+    });
+
+    it("when followed by a UTF-16LE character starting with a 0x00 byte", function (next) {
+      parse(
+        Buffer.from('"a"一', "utf16le"),
+        { encoding: "utf16le", quote: '"', escape: '"' },
+        (err) => {
+          if (!err)
+            return next(Error("Expected invalid closing quote to be thrown."));
+          assert_error(err, {
+            message:
+              'Invalid Closing Quote: got "\x00" at line 1 instead of delimiter, record delimiter, trimable character (if activated) or comment',
+            code: "CSV_INVALID_CLOSING_QUOTE",
+          });
+          next();
+        },
+      );
+    });
+
+    it("keeps quotes in relax_quotes mode when followed by a NUL byte", function (next) {
+      parse('"a"\x00b', { relax_quotes: true }, (err, records) => {
+        if (err) return next(err);
+        records.should.eql([['"a"\x00b']]);
         next();
       });
     });
