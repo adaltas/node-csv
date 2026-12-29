@@ -253,7 +253,8 @@ describe("Option `quote`", function () {
   describe('error "Invalid Closing Quote"', function () {
     it("when followed by a character", function (next) {
       parse('""!', { quote: '"', escape: '"' }, (err) => {
-        if (!err) return next(Error("Invalid assessment"));
+        if (!err)
+          return next(Error("Expected invalid closing quote to be thrown."));
         assert_error(err, {
           message:
             'Invalid Closing Quote: got "!" at line 1 instead of delimiter, record delimiter, trimable character (if activated) or comment',
@@ -265,7 +266,8 @@ describe("Option `quote`", function () {
 
     it("when followed by a NUL byte", function (next) {
       parse('"a"\x00b', { quote: '"', escape: '"' }, (err) => {
-        if (!err) return next(Error("Invalid assessment"));
+        if (!err)
+          return next(Error("Expected invalid closing quote to be thrown."));
         assert_error(err, {
           message:
             'Invalid Closing Quote: got "\x00" at line 1 instead of delimiter, record delimiter, trimable character (if activated) or comment',
@@ -280,7 +282,8 @@ describe("Option `quote`", function () {
         Buffer.from('"a"一', "utf16le"),
         { encoding: "utf16le", quote: '"', escape: '"' },
         (err) => {
-          if (!err) return next(Error("Invalid assessment"));
+          if (!err)
+            return next(Error("Expected invalid closing quote to be thrown."));
           assert_error(err, {
             message:
               'Invalid Closing Quote: got "\x00" at line 1 instead of delimiter, record delimiter, trimable character (if activated) or comment',
