@@ -10,6 +10,17 @@ describe("api.types", function () {
     transform(["record"], { consume: true }, (record) => record);
   });
 
+  it("returns numeric results as strings", function () {
+    const values: string[] = transform([0, 2], (n) => n * 2);
+    values.should.eql(["0", "4"]);
+    const mixed: (string | boolean)[] = transform(
+      [0, 2],
+      { parallel: 1 },
+      (n) => (n === 0 ? false : n),
+    );
+    mixed.should.eql([false, "2"]);
+  });
+
   it("Options", function () {
     (options: Options) => {
       const consume: boolean | undefined = options.consume;
