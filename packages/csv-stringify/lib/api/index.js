@@ -1,4 +1,5 @@
 import { get } from "../utils/get.js";
+import { is_date } from "../utils/is_date.js";
 import { is_object } from "../utils/is_object.js";
 import { normalize_columns } from "./normalize_columns.js";
 import { normalize_options } from "./normalize_options.js";
@@ -324,7 +325,7 @@ const stringifier = function (options, state, info) {
           return [undefined, this.options.cast.number(value, context)];
         } else if (type === "boolean") {
           return [undefined, this.options.cast.boolean(value, context)];
-        } else if (value instanceof Date) {
+        } else if (is_date(value)) {
           return [undefined, this.options.cast.date(value, context)];
         } else if (type === "object" && value !== null) {
           return [undefined, this.options.cast.object(value, context)];

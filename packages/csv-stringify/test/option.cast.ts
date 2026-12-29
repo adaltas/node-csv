@@ -1,9 +1,16 @@
 import "should";
+import { runInNewContext } from "node:vm";
 import dedent from "dedent";
 import { stringify } from "../lib/index.js";
 import { stringify as stringifySync } from "../lib/sync.js";
 
 describe("Option `cast`", function () {
+  it("uses the date cast for dates from another realm", function () {
+    const localDate = new Date("2026-03-01T00:30:00+02:00");
+    const otherDate = runInNewContext('new Date("2026-03-01T00:30:00+02:00")');
+    stringifySync([[otherDate]]).should.eql(stringifySync([[localDate]]));
+  });
+
   it("preserves frozen options in the sync API", function () {
     const string = (value: string) => value.toUpperCase();
     const cast = { string };
