@@ -1,4 +1,5 @@
 import "should";
+import { parse as parseSync } from "../lib/sync.js";
 import { parse } from "../lib/index.js";
 
 describe("Option `encoding`", function () {
@@ -9,6 +10,34 @@ describe("Option `encoding`", function () {
 
     it("boolean false convert to null", function () {
       (parse({ encoding: false }).options.encoding === null).should.be.true();
+    });
+  });
+
+  describe("string input", function () {
+    it("uses the configured encoding in sync mode", function () {
+      parseSync("café,été", { encoding: "latin1" }).should.eql([
+        ["café", "été"],
+      ]);
+    });
+
+    it("encodes the input and delimiter consistently", function (next) {
+      parse("café,été", { encoding: "utf16le" }, (err, records) => {
+        if (err) return next(err);
+        records.should.eql([["café", "été"]]);
+        next();
+      });
+    });
+
+    it("respects an explicit writable defaultEncoding", function (next) {
+      const parser = parse(
+        { encoding: "utf8", defaultEncoding: "latin1" },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([["café"]]);
+          next();
+        },
+      );
+      parser.end(Buffer.from("café").toString("latin1"));
     });
   });
 
