@@ -1,8 +1,16 @@
+import { runInNewContext } from "node:vm";
 import "should";
 import { stringify } from "../lib/index.js";
 import { stringify as stringifySync } from "../lib/sync.js";
 
 describe("Option `cast`", function () {
+  it("uses the date cast for dates from another realm", function () {
+    const localDate = new Date("2026-03-01T00:30:00+02:00");
+    const otherDate = runInNewContext('new Date("2026-03-01T00:30:00+02:00")');
+
+    stringifySync([[otherDate]]).should.eql(stringifySync([[localDate]]));
+  });
+
   describe("udf", function () {
     it("boolean must return a string", function (next) {
       stringify(

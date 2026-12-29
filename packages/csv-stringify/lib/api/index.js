@@ -35,6 +35,22 @@ const matches_quoted_match = function (value, quoted_match) {
   );
 };
 
+const is_cross_realm_date = function (value) {
+  try {
+    if (
+      Object.prototype.toString.call(value) !== "[object Date]" &&
+      !(Symbol.toStringTag in value)
+    ) {
+      return false;
+    }
+    Date.prototype.getTime.call(value);
+    return true;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- The browser build parser requires a catch binding.
+  } catch (err) {
+    return false;
+  }
+};
+
 const stringifier = function (options, state, info) {
   return {
     options: options,
@@ -324,7 +340,10 @@ const stringifier = function (options, state, info) {
           return [undefined, this.options.cast.number(value, context)];
         } else if (type === "boolean") {
           return [undefined, this.options.cast.boolean(value, context)];
-        } else if (value instanceof Date) {
+        } else if (
+          value instanceof Date ||
+          (type === "object" && value !== null && is_cross_realm_date(value))
+        ) {
           return [undefined, this.options.cast.date(value, context)];
         } else if (type === "object" && value !== null) {
           return [undefined, this.options.cast.object(value, context)];
