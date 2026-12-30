@@ -33,7 +33,10 @@ const delimiter_discover = function (records, options) {
     for (let i = 0, l = record.length; i < l; i++) {
       // Count the character frequency
       const code = record.charCodeAt(i);
-      if (info[code].lines[line] === undefined) info[code].lines[line] = 0;
+      // Include records without this candidate in its standard deviation.
+      if (info[code].lines.length === 0) {
+        info[code].lines = Array(records.length).fill(0);
+      }
       info[code].lines[line]++;
     }
   });
