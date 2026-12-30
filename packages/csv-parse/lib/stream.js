@@ -17,6 +17,9 @@ const parse = (opts) => {
         controller = ctr;
       },
       transform(chunk) {
+        if (typeof chunk === "string") {
+          chunk = Buffer.from(chunk, api.options.encoding);
+        }
         const error = api.parse(chunk, false, enqueue, terminate);
         if (error) {
           controller.error(error);

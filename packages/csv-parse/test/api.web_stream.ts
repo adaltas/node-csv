@@ -24,6 +24,33 @@ describe("API Web Stream", function () {
       });
     });
 
+    const parseChunks = async (chunks: string[], options = {}) => {
+      const source = new ReadableStream<string>({
+        start(controller) {
+          chunks.forEach((chunk) => controller.enqueue(chunk));
+          controller.close();
+        },
+      });
+      const records = [];
+      for await (const record of source.pipeThrough(parseStream(options))) {
+        records.push(record);
+      }
+      return records;
+    };
+
+    it("parse string chunks", async function () {
+      await parseChunks(["a,b\n1", "", ",é\n"]).should.finally.eql([
+        ["a", "b"],
+        ["1", "é"],
+      ]);
+    });
+
+    it("parse string chunks with the encoding option", async function () {
+      await parseChunks(["a,é\n"], {
+        encoding: "utf16le",
+      }).should.finally.eql([["a", "é"]]);
+    });
+
     it("cat error parse", async function () {
       const stream = parseStream();
       const writer = stream.writable.getWriter();
