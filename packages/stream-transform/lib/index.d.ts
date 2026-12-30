@@ -32,8 +32,9 @@ export interface State {
   running: number;
   started: number;
 }
-export class Transformer extends stream.Transform {
+export class Transformer<T = unknown, U = unknown> extends stream.Transform {
   constructor(options: Options);
+  constructor(options: Options | undefined, handler: Handler<T, U>);
   readonly options: Options;
   readonly state: State;
 }
