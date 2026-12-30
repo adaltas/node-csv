@@ -1,3 +1,7 @@
+// A custom cast can return bigints. Keep all digits in the JSON error snapshot.
+const stringifyBigInt = (_, value) =>
+  typeof value === "bigint" ? value.toString() : value;
+
 class CsvError extends Error {
   constructor(code, message, options, ...contexts) {
     if (Array.isArray(message)) message = message.join(" ").trim();
@@ -13,7 +17,7 @@ class CsvError extends Error {
           ? value.toString(options.encoding)
           : value == null
             ? value
-            : JSON.parse(JSON.stringify(value));
+            : JSON.parse(JSON.stringify(value, stringifyBigInt));
       }
     }
   }
