@@ -28,6 +28,7 @@ const read = (options, state, size, push, close) => {
       if (data.length) {
         if (options.objectMode) {
           for (const record of data) {
+            if (state.stopped) return;
             push(record);
           }
         } else {
@@ -44,6 +45,7 @@ const read = (options, state, size, push, close) => {
     let recordLength;
     for (const fn of options.columns) {
       const result = fn({ options: options, state: state });
+      if (state.stopped) return;
       const type = typeof result;
       if (result !== null && type !== "string" && type !== "number") {
         close(
@@ -80,6 +82,7 @@ const read = (options, state, size, push, close) => {
       if (options.objectMode) {
         data.push(record);
         for (const record of data) {
+          if (state.stopped) return;
           push(record);
         }
       } else {

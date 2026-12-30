@@ -18,8 +18,11 @@ const Generator = function (options = {}) {
 };
 util.inherits(Generator, stream.Readable);
 
-// Stop the generation.
+// Manual end cancels pending chunks. Natural EOF lets them drain.
 Generator.prototype.end = function () {
+  this.state.stopped = true;
+  this._pendingPushes?.forEach((timer) => clearTimeout(timer));
+  this._pendingPushes?.clear();
   this.push(null);
 };
 // Put new data into the read queue.
@@ -29,6 +32,7 @@ Generator.prototype._read = function (size) {
   });
 };
 Generator.prototype.__read = function (size) {
+  if (this.state.stopped) return;
   read(
     this.options,
     this.state,
@@ -48,14 +52,21 @@ Generator.prototype.__read = function (size) {
 // Put new data into the read queue.
 Generator.prototype.__push = function (record) {
   const push = () => {
+    if (this.state.stopped) return;
     this.state.count_written++;
     this.push(record);
-    if (this.state.end === true) {
+    if (this.state.end === true && !this.state.stopped) {
       return this.push(null);
     }
   };
-  if (this.options.sleep > 0) setTimeout(push, this.options.sleep);
-  else push();
+  if (this.options.sleep > 0) {
+    const pending = (this._pendingPushes ??= new Set());
+    const timer = setTimeout(() => {
+      pending.delete(timer);
+      push();
+    }, this.options.sleep);
+    pending.add(timer);
+  } else push();
 };
 
 const generate = function () {
