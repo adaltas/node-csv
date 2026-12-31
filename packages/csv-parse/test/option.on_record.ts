@@ -1,6 +1,7 @@
 import should from "should";
 import { parse } from "../lib/index.js";
-import type { InfoRecord } from "../lib/index.js";
+import { parse as parseSync } from "../lib/sync.js";
+import type { OnRecordContext } from "../lib/index.js";
 
 describe("Option `on_record`", function () {
   describe("usage", function () {
@@ -119,6 +120,24 @@ describe("Option `on_record`", function () {
   });
 
   describe("context", function () {
+    it("exposes fields before mapping columns", function () {
+      type Row = { name: string; score: string };
+      const records = parseSync<Row>('name,score\n"Ada, A.",extra,42\nLin,7', {
+        columns: true,
+        relax_column_count_more: true,
+        on_record: (record, { fields }) => {
+          if (fields.length === 3) {
+            return { name: String(fields[0]), score: String(fields[2]) };
+          }
+          return record;
+        },
+      });
+      records.should.eql([
+        { name: "Ada, A.", score: "42" },
+        { name: "Lin", score: "7" },
+      ]);
+    });
+
     it("properties", function (next) {
       parse(
         "a,b",
@@ -138,6 +157,7 @@ describe("Option `on_record`", function () {
               "comment_lines",
               "empty_lines",
               "error",
+              "fields",
               "header",
               "index",
               "invalid_field_length",
@@ -178,6 +198,7 @@ describe("Option `on_record`", function () {
               "comment_lines",
               "empty_lines",
               "error",
+              "fields",
               "header",
               "index",
               "invalid_field_length",
@@ -191,7 +212,7 @@ describe("Option `on_record`", function () {
     });
 
     it("values", function (next) {
-      parse<InfoRecord>(
+      parse<OnRecordContext>(
         "a,b\n1,2\n3,4",
         {
           on_record: (record, context) => {
@@ -210,6 +231,7 @@ describe("Option `on_record`", function () {
               comment_lines: 0,
               empty_lines: 0,
               error: undefined,
+              fields: ["1", "2"],
               header: false,
               index: 2,
               invalid_field_length: 0,
@@ -224,6 +246,7 @@ describe("Option `on_record`", function () {
               comment_lines: 0,
               empty_lines: 0,
               error: undefined,
+              fields: ["3", "4"],
               header: false,
               index: 2,
               invalid_field_length: 0,
