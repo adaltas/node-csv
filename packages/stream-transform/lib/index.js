@@ -84,9 +84,13 @@ Transformer.prototype._flush = function (cb) {
 };
 Transformer.prototype.__done = function (err, chunks, cb) {
   this.state.running--;
-  if (err) {
-    return this.destroy(err);
-    // return this.emit('error', err);
+  if (err || chunks === undefined) {
+    // A handler can fail without a reason, for example with
+    // `Promise.reject()`. The error path is the one without chunks,
+    // so report an error instead of treating it as a success.
+    return this.destroy(
+      err || new Error("Handler failed without an error reason"),
+    );
   }
   this.state.finished++;
   for (let chunk of chunks) {
