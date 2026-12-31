@@ -46,8 +46,8 @@ Transformer.prototype._transform = function (chunk, _, cb) {
     if (this.options.params !== null) {
       l--;
     }
-    if (l === 1) {
-      // sync
+    if (l === 1 || (l === 0 && this.handler.length === 1)) {
+      // sync, including a handler which ignores the params argument
       const result = this.handler.call(this, chunk, this.options.params);
       if (result && typeof result.then === "function") {
         result.then(
