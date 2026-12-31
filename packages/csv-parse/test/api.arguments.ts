@@ -123,6 +123,52 @@ describe("API arguments", function () {
         next();
       });
     });
+
+    it("data:Uint8Array, options:object; read stream", function (next) {
+      const records: string[] = [];
+      const parser = parse(
+        new TextEncoder().encode("field_1,field_2\nvalue 1,value 2"),
+        { columns: true },
+      );
+      parser.on("readable", function () {
+        let d;
+        while ((d = parser.read())) {
+          records.push(d);
+        }
+      });
+      parser.on("error", next);
+      parser.on("end", () => {
+        records.should.eql([{ field_1: "value 1", field_2: "value 2" }]);
+        next();
+      });
+    });
+
+    it("data:Uint8Array, callback:function", function (next) {
+      this.timeout(2000);
+      parse(
+        new TextEncoder().encode("value a,value b\nvalue 1,value 2"),
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([
+            ["value a", "value b"],
+            ["value 1", "value 2"],
+          ]);
+          next();
+        },
+      );
+    });
+
+    it("data:Uint8Array, callback:function; view over a larger buffer", function (next) {
+      const bytes = new TextEncoder().encode("skip\na,b\n1,2\nskip");
+      parse(bytes.subarray(5, 12), (err, records) => {
+        if (err) return next(err);
+        records.should.eql([
+          ["a", "b"],
+          ["1", "2"],
+        ]);
+        next();
+      });
+    });
   });
 
   describe("3 args", function () {
@@ -149,6 +195,22 @@ describe("API arguments", function () {
       }
       parse<RowType>(
         Buffer.from("field_1,field_2\nvalue 1,value 2"),
+        { columns: true },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([{ field_1: "value 1", field_2: "value 2" }]);
+          next();
+        },
+      );
+    });
+
+    it("data:Uint8Array, options:object, callback:function", function (next) {
+      interface RowType {
+        field_1: string;
+        field_2: string;
+      }
+      parse<RowType>(
+        new TextEncoder().encode("field_1,field_2\nvalue 1,value 2"),
         { columns: true },
         (err, records) => {
           if (err) return next(err);
