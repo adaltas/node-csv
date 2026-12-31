@@ -25,20 +25,56 @@ class Parser extends Transform {
     this.options = this.api.options;
     this.info = this.api.info;
   }
+  _read(size) {
+    if (this._pendingParse && !this.state.stop) {
+      const { end, callback } = this._pendingParse;
+      this._pendingParse = undefined;
+      this._parse(undefined, end, callback);
+    }
+    // Resuming may have finished the chunk without pushing another record.
+    // Let Transform release the pending write and request the next chunk.
+    super._read(size);
+  }
+  _destroy(err, callback) {
+    if (this._pendingParse) {
+      const pending = this._pendingParse;
+      this._pendingParse = undefined;
+      this.removeListener("end", this._finishParse);
+      this.state.previousBuf = undefined;
+      pending.callback(err || new Error("Parser destroyed while parsing"));
+    }
+    super._destroy(err, callback);
+  }
+  _finishParse() {
+    const { callback } = this._pendingParse;
+    this._pendingParse = undefined;
+    callback();
+  }
   // Implementation of `Transform._transform`
   _transform(buf, _, callback) {
+    this._parse(buf, false, callback);
+  }
+  // Implementation of `Transform._flush`
+  _flush(callback) {
+    this._parse(undefined, true, callback);
+  }
+  _parse(buf, end, callback) {
     if (this.state.stop === true) {
       callback();
       return;
     }
     const err = this.api.parse(
       buf,
-      false,
-      (record) => {
-        this.push(record);
-      },
+      end,
+      (record) => this.push(record),
       () => {
         this.push(null);
+        if (end) {
+          if (typeof this.destroy === "function") {
+            this.on("end", this.destroy);
+          }
+          return;
+        }
         // Let buffered records be consumed before closing the writable side.
         // The source can still write chunks before the readable end event.
         this.on("end", () => {
@@ -51,36 +87,26 @@ class Parser extends Transform {
         });
       },
     );
-    if (err !== undefined) {
-      this.state.stop = true;
-    }
-    // Hold back upstream input until the final records have been consumed.
-    if (err === undefined && this.state.stop && !this.readableEnded) {
-      this.once("end", callback);
+    if (this.destroyed) {
+      // A data listener may have destroyed the stream during push().
+      this.state.previousBuf = undefined;
+      callback(this.errored || new Error("Parser destroyed while parsing"));
+    } else if (err === false) {
+      // Hold the write or flush callback until the reader asks for more records.
+      this._pendingParse = { end, callback };
+    } else if (
+      !end &&
+      err === undefined &&
+      this.state.stop &&
+      !this.readableEnded
+    ) {
+      // Hold back upstream input until the final records have been consumed.
+      this._pendingParse = { end, callback };
+      this.once("end", this._finishParse);
     } else {
+      if (err !== undefined) this.state.stop = true;
       callback(err);
     }
-  }
-  // Implementation of `Transform._flush`
-  _flush(callback) {
-    if (this.state.stop === true) {
-      callback();
-      return;
-    }
-    const err = this.api.parse(
-      undefined,
-      true,
-      (record) => {
-        this.push(record);
-      },
-      () => {
-        this.push(null);
-        if (typeof this.destroy === "function") {
-          this.on("end", this.destroy);
-        }
-      },
-    );
-    callback(err);
   }
 }
 
