@@ -95,6 +95,40 @@ describe("Option `escape`", function () {
         },
       );
     });
+
+    it("multiple char at field boundary and consecutive", function (next) {
+      const data = "$$$$$$$$,$$a$$$$$$,$$$$$$a$$,$$a$$$$$$$$b$$,$$a$$$$$$$$$$";
+      const parser = parse(
+        {
+          escape: "$$",
+          quote: "$$",
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([["$$", "a$$", "$$a", "a$$$$b", "a$$$$"]]);
+          next();
+        },
+      );
+      for (const chr of data) {
+        parser.write(chr);
+      }
+      parser.end();
+    });
+
+    it("multiple char with overlapping prefix and suffix", function (next) {
+      parse(
+        "abababababababab,ababxababababababababyabab",
+        {
+          escape: "abab",
+          quote: "abab",
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([["abab", "xababababy"]]);
+          next();
+        },
+      );
+    });
   });
 
   describe("different than quote", function () {
@@ -197,6 +231,70 @@ describe("Option `escape`", function () {
         parser.write(chr);
       }
       parser.end();
+    });
+
+    it("apply to multi-char quote at field boundary", function (next) {
+      const data = "||\\||||,||a\\||||,||\\||a||,||a\\||\\||b||";
+      const parser = parse({ quote: "||", escape: "\\" }, (err, records) => {
+        if (err) return next(err);
+        records.should.eql([["||", "a||", "||a", "a||||b"]]);
+        next();
+      });
+      for (const chr of data) {
+        parser.write(chr);
+      }
+      parser.end();
+    });
+
+    it("apply to consecutive multi-char escapes", function (next) {
+      parse(
+        '"a$$$$$$$$b","a$$$$$$"","$$$$"',
+        {
+          escape: "$$",
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([["a$$$$b", 'a$$"', "$$"]]);
+          next();
+        },
+      );
+    });
+
+    it("apply to multi-char escape across chunk boundaries", function (next) {
+      const data = Buffer.from(
+        '"a$$$$$$$$$$$$b","a$$$$$$$$$"","$$$$$$"',
+        "latin1",
+      );
+      const parser = parse(
+        {
+          escape: "$$$",
+          encoding: "latin1",
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([["a$$$$$$b", 'a$$$"', "$$$"]]);
+          next();
+        },
+      );
+      for (let i = 0; i < data.length; i++) {
+        parser.write(data.subarray(i, i + 1));
+      }
+      parser.end();
+    });
+
+    it("preserve escaped quote when quote is a prefix of escape", function (next) {
+      parse(
+        "$a$$$$,$a$$$b$",
+        {
+          quote: "$",
+          escape: "$$",
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([["a$", "a$b"]]);
+          next();
+        },
+      );
     });
   });
 });
