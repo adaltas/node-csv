@@ -1,5 +1,6 @@
 import "should";
 import { parse, CsvError, normalize_options } from "../lib/index.js";
+import { parse as parseSync } from "../lib/sync.js";
 import { assert_error } from "./api.assert_error.js";
 
 describe("API error", function () {
@@ -22,6 +23,48 @@ describe("API error", function () {
     }) as UnknowError;
     err.a.should.eql(1);
     err.b.should.eql(2);
+  });
+
+  it("reports inconsistent fields when a cast returns a bigint", function () {
+    (() => parseSync("1,2\n9007199254740993", { cast: BigInt })).should.throw({
+      code: "CSV_RECORD_INCONSISTENT_FIELDS_LENGTH",
+      record: ["9007199254740993"],
+    });
+  });
+
+  it("keeps bigint fields when relaxing the column count", function () {
+    const records = parseSync("9007199254740993", {
+      columns: ["id", "name"],
+      cast: BigInt,
+      relax_column_count: true,
+    });
+    records.should.eql([{ id: BigInt("9007199254740993") }]);
+  });
+
+  it("skips a record with a nested bigint and continues parsing", function (next) {
+    const errors: CsvError[] = [];
+    parse(
+      "9007199254740993\n42,valid",
+      {
+        columns: ["customer", "name"],
+        cast: (value, { column }) =>
+          column === "customer" ? { id: BigInt(value) } : value,
+        skip_records_with_error: true,
+        on_skip: (err) => {
+          if (err) errors.push(err);
+        },
+      },
+      (err, records) => {
+        if (err) return next(err);
+        errors.length.should.eql(1);
+        assert_error(errors[0], {
+          code: "CSV_RECORD_INCONSISTENT_COLUMNS",
+          record: [{ id: "9007199254740993" }],
+        });
+        records.should.eql([{ customer: { id: BigInt(42) }, name: "valid" }]);
+        next();
+      },
+    );
   });
 
   it("errors are enriched by context", function (next) {
