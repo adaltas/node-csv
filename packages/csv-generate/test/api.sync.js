@@ -27,6 +27,21 @@ describe("api sync", function () {
     data.split(/\n/).length.should.eql(1000);
   });
 
+  it("returns all text immediately when sleep is set", function () {
+    const data = generate({ length: 2, columns: [() => "a"], sleep: 1 });
+    data.should.eql("a\na");
+  });
+
+  it("returns all objects immediately when sleep is set", function () {
+    const data = generate({
+      length: 2,
+      columns: [() => "a"],
+      sleep: 1,
+      objectMode: true,
+    });
+    data.should.eql([["a"], ["a"]]);
+  });
+
   it("honors objectMode", function () {
     const data = generate({ length: 1000, objectMode: true });
     data.length.should.eql(1000);
