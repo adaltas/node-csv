@@ -120,4 +120,20 @@ Bob"","23",e`,
       next();
     });
   });
+
+  it("true with invalid quotes and trim", function (next) {
+    parse(
+      `a,"b" c,d\n"e"f,"g" "h","" i\n"" "j","" ""k",l`,
+      { relax_quotes: true, trim: true },
+      (err, records) => {
+        if (err) return next(err);
+        records.should.eql([
+          ["a", '"b" c', "d"],
+          ['"e"f', '"g" "h"', '"" i'],
+          ['"" "j"', '"" ""k"', "l"],
+        ]);
+        next();
+      },
+    );
+  });
 });

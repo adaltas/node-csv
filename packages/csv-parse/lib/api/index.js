@@ -293,12 +293,16 @@ const transform = function (original_options = {}) {
                 if (err !== undefined) return err;
               } else {
                 this.state.quoting = false;
-                this.state.wasQuoting = true;
+                // The field is unquoted after all, `rtrim` must not reject it
+                this.state.wasQuoting = rtrim === false;
                 this.state.field.prepend(quote);
                 pos += quote.length - 1;
               }
             } else {
-              if (this.state.field.length !== 0) {
+              if (
+                this.state.field.length !== 0 ||
+                (relax_quotes === true && this.state.wasQuoting === true)
+              ) {
                 // In relax_quotes mode, treat opening quote preceded by chrs as regular
                 if (relax_quotes === false) {
                   const info = this.__infoField();
@@ -444,21 +448,34 @@ const transform = function (original_options = {}) {
         if (lappend === true && rappend === true) {
           this.state.field.append(chr);
         } else if (rtrim === true && !this.__isCharTrimable(buf, pos)) {
-          return this.__error(
-            new CsvError(
-              "CSV_NON_TRIMABLE_CHAR_AFTER_CLOSING_QUOTE",
-              [
-                "Invalid Closing Quote:",
-                "found non trimable byte after quote",
-                `at line ${this.info.lines}`,
-              ],
-              this.options,
-              this.__infoField(),
-            ),
-          );
+          if (relax_quotes === false) {
+            return this.__error(
+              new CsvError(
+                "CSV_NON_TRIMABLE_CHAR_AFTER_CLOSING_QUOTE",
+                [
+                  "Invalid Closing Quote:",
+                  "found non trimable byte after quote",
+                  `at line ${this.info.lines}`,
+                ],
+                this.options,
+                this.__infoField(),
+              ),
+            );
+          }
+          // The quote did not close the field, keep both quotes and the
+          // characters trimmed in between
+          this.state.field.prepend(quote);
+          for (const byte of [...quote, ...this.state.trimmed, chr]) {
+            this.state.field.append(byte);
+          }
+          this.state.wasQuoting = false;
         } else {
-          if (lappend === false) {
-            pos += this.__isCharTrimable(buf, pos) - 1;
+          const length = this.__isCharTrimable(buf, pos);
+          if (relax_quotes === true && this.state.wasQuoting === true) {
+            this.state.trimmed.push(...buf.subarray(pos, pos + length));
+            pos += length - 1;
+          } else if (lappend === false) {
+            pos += length - 1;
           }
           continue;
         }
@@ -746,6 +763,7 @@ const transform = function (original_options = {}) {
     },
     __resetField: function () {
       this.state.field.reset();
+      this.state.trimmed.length = 0;
       this.state.wasQuoting = false;
     },
     __push: function (record, push) {
