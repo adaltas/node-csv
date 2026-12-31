@@ -55,7 +55,9 @@ const delimiter_discover = function (records, options) {
   const result = info
     .values()
     .reduce((acc, info) => (acc.score > info.score ? acc : info), {});
-  return result.char_code ? String.fromCodePoint(result.char_code) : "";
+  return result.char_code === undefined
+    ? ""
+    : String.fromCodePoint(result.char_code);
 };
 
 const std = function (array) {
