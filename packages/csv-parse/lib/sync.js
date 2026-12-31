@@ -2,10 +2,10 @@ import { CsvError, transform } from "./api/index.js";
 import { normalize_options } from "./api/normalize_options.js";
 
 const parse = function (data, opts = {}) {
-  if (typeof data === "string") {
-    data = Buffer.from(data);
-  }
   const parser = transform(opts);
+  if (typeof data === "string") {
+    data = Buffer.from(data, parser.options.encoding || "utf8");
+  }
   const records =
     parser.options.objname === undefined ? [] : Object.create(null);
   const push = (record) => {

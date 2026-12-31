@@ -13,7 +13,13 @@ import { normalize_options } from "./api/normalize_options.js";
 
 class Parser extends Transform {
   constructor(opts = {}) {
-    super({ ...{ readableObjectMode: true }, ...opts, encoding: null });
+    super({
+      readableObjectMode: true,
+      defaultEncoding:
+        opts && typeof opts.encoding === "string" ? opts.encoding : "utf8",
+      ...opts,
+      encoding: null,
+    });
     this.api = transform({
       on_skip: (err, chunk) => {
         this.emit("skip", err, chunk);
