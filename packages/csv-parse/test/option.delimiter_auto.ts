@@ -38,6 +38,15 @@ describe("Option `delimiter_auto`", function () {
     ]);
   });
 
+  it("keeps a NUL byte selected as the delimiter", function () {
+    parse_sync("a\x00b\x00c\nd\x00e\x00f", {
+      delimiter_auto: true,
+    }).should.eql([
+      ["a", "b", "c"],
+      ["d", "e", "f"],
+    ]);
+  });
+
   it("sync custom score", function () {
     // The default score elects `;` because it is more preferred than `:`
     parse_sync("a:b;c\nd:e;f", {
