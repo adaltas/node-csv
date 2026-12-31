@@ -65,6 +65,55 @@ describe("Option `delimiter_auto`", function () {
     char_codes.should.eql([..."a:b;cdef"].map((c) => c.charCodeAt(0)));
   });
 
+  it("with a utf8 BOM", function () {
+    parse_sync("\ufeffa;b\n1;2", {
+      bom: true,
+      delimiter_auto: true,
+    }).should.eql([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
+  it("with a utf16le BOM", function () {
+    parse_sync(Buffer.from("\ufeffa;b\n1;2", "utf16le"), {
+      bom: true,
+      delimiter_auto: true,
+    }).should.eql([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
+  it("with only a BOM", function () {
+    parse_sync("\ufeff", {
+      bom: true,
+      delimiter_auto: true,
+    }).should.eql([]);
+  });
+
+  it("with the option `encoding`", function () {
+    parse_sync(Buffer.from("a;b\n1;2", "utf16le"), {
+      delimiter_auto: true,
+      encoding: "utf16le",
+    }).should.eql([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+    // In latin1, `§` is a single byte which is not valid in utf8
+    parse_sync(Buffer.from("a§b\n1§2", "latin1"), {
+      delimiter_auto: true,
+      encoding: "latin1",
+    }).should.eql([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+    parse_sync("a;b", {
+      delimiter_auto: true,
+      encoding: null,
+    }).should.eql([[Buffer.from("a"), Buffer.from("b")]]);
+  });
+
   it("stream empty", function (next) {
     const parser = parse({ delimiter_auto: true }, (err, data) => {
       if (err) return next(err);
@@ -97,6 +146,32 @@ describe("Option `delimiter_auto`", function () {
     }
     parser.end();
   });
+
+  for (const [encoding, size] of [
+    ["utf8", 3],
+    ["utf8", 2048],
+    ["utf16le", 8],
+    ["utf16le", 2048],
+  ] as const) {
+    it(`stream with a ${encoding} BOM and size ${size}`, function (next) {
+      const parser = parse(
+        { bom: true, delimiter_auto: { size: size } },
+        (err, data) => {
+          if (err) return next(err);
+          data.should.eql([
+            ["a", "b"],
+            ["1", "2"],
+          ]);
+          next();
+        },
+      );
+      // Write one byte at a time
+      for (const byte of Buffer.from("\ufeffa;b\n1;2", encoding)) {
+        parser.write(Buffer.from([byte]));
+      }
+      parser.end();
+    });
+  }
 
   it("stream greater than size small version", function (next) {
     let content = "";

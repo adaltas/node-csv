@@ -59,7 +59,6 @@ const init_state = function (options) {
     bufBytesStart: 0,
     castField: options.cast_function,
     commenting: false,
-    delimiterBufPrevious: undefined,
     delimiterDiscovered: false,
     // Current error encountered by a record
     error: undefined,

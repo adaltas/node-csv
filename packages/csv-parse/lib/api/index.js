@@ -85,46 +85,8 @@ const transform = function (original_options = {}) {
         to_line,
       } = this.options;
       let { comment, escape, quote, record_delimiter } = this.options;
-      const {
-        bomSkipped,
-        delimiterDiscovered,
-        delimiterBufPrevious,
-        rawBuffer,
-        escapeIsQuote,
-      } = this.state;
-      // Automatic delimiter discovery
-      // There is nothing to discover when the stream ends without any data
-      const isEmpty =
-        nextBuf === undefined && delimiterBufPrevious === undefined;
-      if (!delimiterDiscovered && delimiter_auto && !isEmpty) {
-        let delimiterBuf;
-        if (delimiterBufPrevious === undefined) {
-          delimiterBuf = nextBuf;
-        } else if (
-          delimiterBufPrevious !== undefined &&
-          nextBuf === undefined
-        ) {
-          delimiterBuf = delimiterBufPrevious;
-        } else {
-          delimiterBuf = Buffer.concat([delimiterBufPrevious, nextBuf]);
-        }
-        // Ensure that nextBuf is not concatenated a second time during buffer reconciliation
-        nextBuf = undefined;
-        // this.delimiterBufPrevious = delimiterBuf;
-        if (end === true || delimiterBuf.length > delimiter_auto.size) {
-          this.options.delimiter = [
-            Buffer.from(
-              delimiter_discover(delimiterBuf, this.options.delimiter_auto),
-            ),
-          ];
-          this.state.previousBuf = delimiterBuf;
-          this.state.delimiterBufPrevious = undefined;
-          this.state.delimiterDiscovered = true;
-        } else {
-          this.state.delimiterBufPrevious = delimiterBuf;
-          return;
-        }
-      }
+      const { bomSkipped, delimiterDiscovered, rawBuffer, escapeIsQuote } =
+        this.state;
       // Previous buffers reconciliation
       const { previousBuf } = this.state;
       let buf;
@@ -173,6 +135,25 @@ const transform = function (original_options = {}) {
           }
           this.state.bomSkipped = true;
         }
+      }
+      // Automatic delimiter discovery
+      // It comes after the BOM, which is not part of the data and may change the
+      // encoding.
+      if (delimiter_auto && !delimiterDiscovered) {
+        if (end === false && buf.length <= delimiter_auto.size) {
+          // Wait for enough data to discover the delimiter
+          this.state.previousBuf = buf;
+          return;
+        }
+        // Note, `this.options.encoding` may differ from `encoding` after the BOM
+        const { encoding } = this.options;
+        this.options.delimiter = [
+          Buffer.from(
+            delimiter_discover(buf, delimiter_auto, encoding),
+            encoding,
+          ),
+        ];
+        this.state.delimiterDiscovered = true;
       }
       const bufLen = buf.length;
       let pos;
