@@ -687,7 +687,7 @@ const transform = function (original_options = {}) {
             ? record
             : firstLineToHeaders.call(null, record);
         if (!Array.isArray(headers)) {
-          return this.__error(
+          const err = this.__error(
             new CsvError(
               "CSV_INVALID_COLUMN_MAPPING",
               [
@@ -702,6 +702,8 @@ const transform = function (original_options = {}) {
               },
             ),
           );
+          if (err !== undefined) return err;
+          return this.__resetRecord();
         }
         const normalizedHeaders = normalize_columns_array(headers);
         this.state.expectedRecordLength = normalizedHeaders.length;
