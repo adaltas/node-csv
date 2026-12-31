@@ -7,13 +7,6 @@ const camelize = function (str) {
 };
 
 const normalize_options = (opts) => {
-  // Convert Stream Readable options if underscored
-  if (opts.object_mode) {
-    opts.objectMode = opts.object_mode;
-  }
-  if (opts.high_water_mark) {
-    opts.highWaterMark = opts.high_water_mark;
-  }
   // See https://nodejs.org/api/stream.html#stream_new_stream_readable_options
   // Node.js 20 introduced `stream.getDefaultHighWaterMark(opts.objectMode)`
   // opts.highWaterMark = opts.highWaterMark ?? (opts.objectMode ? 16 : 16384);
@@ -23,6 +16,14 @@ const normalize_options = (opts) => {
   for (const k in opts) {
     options[camelize(k)] = opts[k];
   }
+  // Preserve precedence when both spellings are specified.
+  if (opts.object_mode) {
+    options.objectMode = opts.object_mode;
+  }
+  if (opts.high_water_mark) {
+    options.highWaterMark = opts.high_water_mark;
+  }
+
   // Normalize options
   const dft = {
     columns: 8,
@@ -49,6 +50,8 @@ const normalize_options = (opts) => {
   }
   if (typeof options.columns === "number") {
     options.columns = new Array(options.columns);
+  } else if (Array.isArray(options.columns)) {
+    options.columns = options.columns.slice();
   }
   const accepted_header_types = Object.keys(types).filter(
     (t) => !["super_", "camelize"].includes(t),
