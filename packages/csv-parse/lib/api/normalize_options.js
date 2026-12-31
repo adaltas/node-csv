@@ -440,10 +440,15 @@ const normalize_options = function (opts) {
     }
     // Great, nothing to do
   } else if (typeof options.objname === "number") {
-    // if(options.objname.length === 0){
-    //   throw new Error(`Invalid Option: objname must be a non empty string`);
-    // }
-    // Great, nothing to do
+    if (
+      !Number.isInteger(options.objname) ||
+      options.objname < 0 ||
+      options.objname >= 2 ** 32 - 1
+    ) {
+      throw new Error(
+        `Invalid Option: objname must be a valid array index, got ${options.objname}`,
+      );
+    }
   } else {
     throw new Error(
       `Invalid Option: objname must be a string or a buffer, got ${options.objname}`,

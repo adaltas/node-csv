@@ -5,6 +5,14 @@ import { parse as parseSync } from "../lib/sync.js";
 
 describe("Option `objname`", function () {
   describe("validation", function () {
+    it("rejects numbers that cannot index an array record", function () {
+      for (const objname of [-1, 0.5, NaN, Infinity, 2 ** 32 - 1]) {
+        assert.throws(() => parseSync("alice,A\nbob,B", { objname }), {
+          message: `Invalid Option: objname must be a valid array index, got ${objname}`,
+        });
+      }
+    });
+
     it("does not accept boolean", function () {
       (() => {
         parse("", { objname: true }, () => {});
