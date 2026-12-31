@@ -28,8 +28,21 @@ const generate = function (options) {
     }
     chunks.push(chunk);
   };
+  let error;
+  // Generation errors destroy the generator; capture them
+  // synchronously instead of waiting for the `error` event.
+  generator.destroy = (err, callback) => {
+    error = err;
+    work = false;
+    if (callback) {
+      callback();
+    }
+  };
   while (work) {
     generator.__read(options.highWaterMark);
+  }
+  if (error !== undefined) {
+    throw error;
   }
   if (!options.objectMode) {
     return chunks.join("");

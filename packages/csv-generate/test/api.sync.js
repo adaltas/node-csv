@@ -17,6 +17,24 @@ describe("api sync", function () {
     );
   });
 
+  it("throw error if a column function throws", function () {
+    (() =>
+      generate({
+        length: 1,
+        columns: [
+          () => {
+            throw Error("Oh no");
+          },
+        ],
+      })).should.throw("Oh no");
+  });
+
+  it("throw error if a column function returns an invalid value", function () {
+    (() => generate({ length: 1, columns: [() => ({})] })).should.throw(
+      /INVALID_VALUE/,
+    );
+  });
+
   it("accept length as an integer", function () {
     const data = generate(1000);
     data.split(/\n/).length.should.eql(1000);
