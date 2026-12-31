@@ -38,6 +38,24 @@ describe("Option `delimiter_auto`", function () {
     ]);
   });
 
+  it("sync non-ASCII content", function () {
+    parse_sync("café;thé\nnaïve;déjà", {
+      delimiter_auto: true,
+    }).should.eql([
+      ["café", "thé"],
+      ["naïve", "déjà"],
+    ]);
+  });
+
+  it("sync non-ASCII delimiter", function () {
+    parse_sync("a、b、c\nd、e、f", {
+      delimiter_auto: true,
+    }).should.eql([
+      ["a", "b", "c"],
+      ["d", "e", "f"],
+    ]);
+  });
+
   it("sync custom score", function () {
     // The default score elects `;` because it is more preferred than `:`
     parse_sync("a:b;c\nd:e;f", {

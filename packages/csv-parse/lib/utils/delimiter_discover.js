@@ -24,25 +24,37 @@ const delimiter_discover = function (records, options) {
       return records;
     })(records);
   }
-  // Info array initialization, 127 entries, one per char code
+  // Info array initialization, 127 entries, one per ASCII char code.
+  // Non-ASCII characters found in the records are appended as extra
+  // candidates so that content (or a delimiter) outside ASCII does not
+  // crash discovery.
   const info = Array(127)
     .fill()
-    .map(() => ({ lines: [] }));
+    .map((_, i) => ({ char_code: i, lines: [] }));
+  const extra = new Map();
   // Traverse each records, count occurences per char code
   records.map(([record], line) => {
-    for (let i = 0, l = record.length; i < l; i++) {
+    for (const char of record) {
       // Count the character frequency
-      const code = record.charCodeAt(i);
-      if (info[code].lines[line] === undefined) info[code].lines[line] = 0;
-      info[code].lines[line]++;
+      const code = char.codePointAt(0);
+      let entry = info[code];
+      if (entry === undefined) {
+        entry = extra.get(code);
+        if (entry === undefined) {
+          entry = { char_code: code, lines: [] };
+          extra.set(code, entry);
+        }
+      }
+      if (entry.lines[line] === undefined) entry.lines[line] = 0;
+      entry.lines[line]++;
     }
   });
+  info.push(...extra.values());
   // Traverse each char code, compute the score
-  info.map((info, i) => {
-    info.char_code = i;
+  info.map((info) => {
     info.std = std(info.lines);
     info.total = info.lines.reduce((acc, val) => acc + val, 0);
-    info.preferred = !!options.preferred[i];
+    info.preferred = !!options.preferred[info.char_code];
     info.score = options.score(info, options);
   });
   // Extract the dominant character
@@ -50,7 +62,7 @@ const delimiter_discover = function (records, options) {
     (acc, info) => (acc.score > info.score ? acc : info),
     {},
   );
-  return String.fromCharCode(result.char_code);
+  return String.fromCodePoint(result.char_code);
 };
 
 const std = function (array) {
