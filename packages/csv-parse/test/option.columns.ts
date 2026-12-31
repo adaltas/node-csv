@@ -188,6 +188,69 @@ describe("Option `columns`", function () {
         },
       );
     });
+
+    it("preserve names looking like numbers with cast", function (next) {
+      parse(
+        "city,2023.1,2023.10,007\nParis,1,2,3",
+        {
+          columns: true,
+          cast: true,
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([
+            { city: "Paris", "2023.1": 1, "2023.10": 2, "007": 3 },
+          ]);
+          next();
+        },
+      );
+    });
+
+    it("preserve names looking like dates with cast_date", function (next) {
+      // Note, `Date.parse("Address 1")` is a valid date in Node.js
+      parse(
+        "city,1/22/20,2020-01-23,Address 1\nParis,1,2020-01-24,Main street",
+        {
+          columns: true,
+          cast: true,
+          cast_date: true,
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([
+            {
+              city: "Paris",
+              "1/22/20": 1,
+              "2020-01-23": new Date("2020-01-24"),
+              "Address 1": "Main street",
+            },
+          ]);
+          next();
+        },
+      );
+    });
+
+    it("dont call the cast_date function with names", function (next) {
+      const values: string[] = [];
+      parse(
+        "id,created_at\n1,2020-01-24",
+        {
+          columns: true,
+          cast: true,
+          cast_date: (value, { header }) => {
+            header.should.be.false();
+            values.push(value);
+            return new Date(value);
+          },
+        },
+        (err, records) => {
+          if (err) return next(err);
+          values.should.eql(["2020-01-24"]);
+          records.should.eql([{ id: 1, created_at: new Date("2020-01-24") }]);
+          next();
+        },
+      );
+    });
   });
 
   describe("array", function () {
@@ -408,6 +471,25 @@ describe("Option `columns`", function () {
               field_6: "2050-11-27",
             },
           ]);
+          next();
+        },
+      );
+    });
+
+    it("takes first line as strings with cast and cast_date", function (next) {
+      parse(
+        "City,2023,2024-01-01\nParis,1,2",
+        {
+          columns: (record) => {
+            record.should.eql(["City", "2023", "2024-01-01"]);
+            return record.map((column) => column.toLowerCase());
+          },
+          cast: true,
+          cast_date: true,
+        },
+        (err, records) => {
+          if (err) return next(err);
+          records.should.eql([{ city: "Paris", "2023": 1, "2024-01-01": 2 }]);
           next();
         },
       );

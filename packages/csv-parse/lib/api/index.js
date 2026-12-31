@@ -784,6 +784,11 @@ const transform = function (original_options = {}) {
           return [err];
         }
       }
+      // Column names are not data, converting them to a number or a date alters
+      // the name, merges distinct columns or produces an invalid definition
+      if (columns === true) {
+        return [undefined, field];
+      }
       if (this.__isFloat(field)) {
         return [undefined, Number(field)];
       } else if (this.options.cast_date !== false) {
