@@ -55,7 +55,7 @@ Transformer.prototype._transform = function (chunk, _, cb) {
             this.__done(null, [result], cb);
           },
           (err) => {
-            this.__done(err);
+            this.__done(err, null, cb);
           },
         );
       } else {
@@ -70,7 +70,7 @@ Transformer.prototype._transform = function (chunk, _, cb) {
     }
     return false;
   } catch (err) {
-    this.__done(err);
+    this.__done(err, null, cb);
   }
 };
 Transformer.prototype._flush = function (cb) {
@@ -85,8 +85,9 @@ Transformer.prototype._flush = function (cb) {
 Transformer.prototype.__done = function (err, chunks, cb) {
   this.state.running--;
   if (err) {
+    // Parallel writes may already have been acknowledged in _transform.
+    if (cb) return cb(err);
     return this.destroy(err);
-    // return this.emit('error', err);
   }
   this.state.finished++;
   for (let chunk of chunks) {
