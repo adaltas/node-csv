@@ -268,6 +268,42 @@ describe("Option `record_delimiter`", function () {
   });
 
   describe("auto", function () {
+    it("reuses encoded line endings across chunks of the first record", function () {
+      const parser = parse();
+      const field = "a".repeat(256);
+      parser.write("first,");
+      const from = Buffer.from;
+      let calls = 0;
+      try {
+        Buffer.from = new Proxy(from, {
+          apply(target, receiver, args) {
+            if (["\r\n", "\n", "\r"].includes(args[0])) calls++;
+            return Reflect.apply(target, receiver, args);
+          },
+        });
+        parser.write(field);
+      } finally {
+        Buffer.from = from;
+      }
+      parser.end();
+      parser.read().should.eql(["first", field]);
+      calls.should.equal(0);
+    });
+
+    it("keeps discovered delimiter buffers independent", function () {
+      const first = parse({ bom: true });
+      const second = parse({ encoding: "utf16le" });
+      first.write(Buffer.from('\ufeff"a\nb"\r\nccccc\r', "utf16le"));
+      second.end(Buffer.from("a\r\nb", "utf16le"));
+      const [delimiter, ...others] = first.options.record_delimiter;
+      for (const other of others) other.fill(0x7c);
+      first.end(Buffer.from("\nd", "utf16le"));
+      first.read().should.eql(["a\nb"]);
+      first.read().should.eql(["ccccc"]);
+      first.read().should.eql(["d"]);
+      delimiter.should.not.equal(second.options.record_delimiter[0]);
+    });
+
     it("No record", function (next) {
       parse("", (err, records) => {
         if (err) return next(err);
