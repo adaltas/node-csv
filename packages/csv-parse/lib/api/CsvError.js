@@ -10,7 +10,9 @@ class CsvError extends Error {
       for (const key in context) {
         const value = context[key];
         this[key] = Buffer.isBuffer(value)
-          ? value.toString(options.encoding)
+          ? options.encoding === null
+            ? Buffer.from(value)
+            : value.toString(options.encoding)
           : value == null
             ? value
             : JSON.parse(JSON.stringify(value));
