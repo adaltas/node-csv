@@ -3,7 +3,7 @@ import { transform } from "../api/index.js";
 
 // Discussed in [issue #400](https://github.com/adaltas/node-csv/issues/400)
 // See https://github.com/python/cpython/blob/ea1b1c579f600cc85d145c60862b2e6b98701b24/Lib/csv.py#L349
-const delimiter_discover = function (records, options) {
+const delimiter_discover = function (records, options, encoding) {
   // Normalize the configuration
   if (!options) {
     ({ delimiter_auto: options } = normalize_options({ delimiter_auto: true }));
@@ -16,7 +16,11 @@ const delimiter_discover = function (records, options) {
   if (Buffer.isBuffer(records)) {
     records = ((data) => {
       const records = [];
-      const parser = transform({ delimiter: [] });
+      const parser = transform({
+        delimiter: [],
+        // Characters are counted on strings, `null` would return buffers
+        encoding: encoding ?? undefined,
+      });
       const push = (record) => records.push(record);
       const close = () => {};
       const error = parser.parse(data, true, push, close);
