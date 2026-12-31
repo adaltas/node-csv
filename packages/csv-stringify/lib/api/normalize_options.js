@@ -153,14 +153,12 @@ const normalize_options = function (opts) {
   ) {
     options.header = false;
   } else if (options.header !== true) {
-    throw new CsvError(
-      "CSV_INVALID_OPTION_HEADER",
-      [
+    return [
+      new CsvError("CSV_INVALID_OPTION_HEADER", [
         "option `header` is expected to be a boolean,",
         `got ${JSON.stringify(options.header)}`,
-      ],
-      options,
-    );
+      ]),
+    ];
   }
   // Normalize option `headers_as_comment`
   if (
@@ -174,14 +172,12 @@ const normalize_options = function (opts) {
   } else if (Buffer.isBuffer(options.header_as_comment)) {
     options.header_as_comment = options.header_as_comment.toString();
   } else if (typeof options.header_as_comment !== "string") {
-    throw new CsvError(
-      "CSV_INVALID_OPTION_HEADER_AS_COMMENT",
-      [
+    return [
+      new CsvError("CSV_INVALID_OPTION_HEADER_AS_COMMENT", [
         "option `header_as_comment` must be a boolean, a string or a buffer,",
         `got ${JSON.stringify(options.header_as_comment)}`,
-      ],
-      options,
-    );
+      ]),
+    ];
   }
   // if (options.header_as_comment && !options.comment?.length) {
   //   throw new CsvError(
