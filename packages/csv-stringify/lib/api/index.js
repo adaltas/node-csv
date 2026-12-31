@@ -301,15 +301,20 @@ const stringifier = function (options, state, info) {
       }
       let err;
       let headers = this.options.columns.map((column) => column.header);
-      if (this.options.eof) {
-        [err, headers] = this.stringify(headers, true);
-        headers += this.options.record_delimiter;
-      } else {
-        [err, headers] = this.stringify(headers, true);
-      }
+      [err, headers] = this.stringify(headers, true);
       if (err) return err;
       if (this.options.header_as_comment) {
-        headers = this.options.header_as_comment + " " + headers;
+        // A comment ends at the record delimiter, so a column name containing
+        // it spans several comment lines
+        const prefix = this.options.header_as_comment + " ";
+        const delimiter = this.options.record_delimiter;
+        headers = prefix + headers;
+        if (delimiter.length > 0) {
+          headers = headers.split(delimiter).join(delimiter + prefix);
+        }
+      }
+      if (this.options.eof) {
+        headers += this.options.record_delimiter;
       }
       push(headers);
     },

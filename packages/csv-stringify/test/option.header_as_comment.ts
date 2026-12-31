@@ -92,4 +92,38 @@ describe("Option `header_as_comment`", function () {
       },
     );
   });
+
+  it("comments after each record delimiter found in the header", function (next) {
+    stringify(
+      [["val1", "val2"]],
+      {
+        columns: ["a|b", "c\nd"],
+        header: true,
+        header_as_comment: true,
+        record_delimiter: "|",
+      },
+      (err, data) => {
+        if (err) return next(err);
+        data.should.eql('# "a|# b",c\nd|val1,val2|');
+        next();
+      },
+    );
+  });
+
+  it("does not comment the line after the header", function (next) {
+    stringify(
+      [["val1"]],
+      {
+        columns: ["a\r\nb"],
+        header: true,
+        header_as_comment: "//",
+        record_delimiter: "windows",
+      },
+      (err, data) => {
+        if (err) return next(err);
+        data.should.eql('// "a\r\n// b"\r\nval1\r\n');
+        next();
+      },
+    );
+  });
 });
