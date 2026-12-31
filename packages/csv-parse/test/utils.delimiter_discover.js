@@ -28,4 +28,19 @@ describe("Option `delimiter_auto`", function () {
     delimiter_discover("1,a.b,c.d\n2,e\n3,f,g").should.eql(",");
     delimiter_discover([["1,a.b,c.d"], ["2,e"], ["3,f,g"]]).should.eql(",");
   });
+
+  it("handle non-ASCII content", function () {
+    delimiter_discover("café;thé\nnaïve;déjà").should.eql(";");
+  });
+
+  it("handle non-ASCII delimiter", function () {
+    delimiter_discover("a、b、c\nd、e、f").should.eql("、");
+    delimiter_discover("a¦b¦c\nd¦e¦f").should.eql("¦");
+  });
+
+  it("handle characters outside the BMP", function () {
+    // An emoji is counted once and not as two surrogates
+    delimiter_discover("a😀b😀c\nd😀e😀f").should.eql("😀");
+    delimiter_discover("😀a,b\n😀c,d").should.eql(",");
+  });
 });

@@ -62,7 +62,7 @@ describe("Option `delimiter_auto`", function () {
       ["a", "b;c"],
       ["d", "e;f"],
     ]);
-    char_codes.length.should.eql(127);
+    char_codes.should.eql([..."a:b;cdef"].map((c) => c.charCodeAt(0)));
   });
 
   it("stream empty", function (next) {

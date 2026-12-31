@@ -24,33 +24,38 @@ const delimiter_discover = function (records, options) {
       return records;
     })(records);
   }
-  // Info array initialization, 127 entries, one per char code
-  const info = Array(127)
-    .fill()
-    .map(() => ({ lines: [] }));
+  // Store the occurences of each encountered character for each record
+  // Characters are identified by their code point and not by their UTF-16 code
+  // unit, otherwise a character outside the BMP, like an emoji, is counted as
+  // two surrogates and a lone surrogate may be elected as the delimiter.
+  // Structure is `info.get(<code_point>).lines[<record_index>] = <count_occurence>`
+  const info = new Map();
   // Traverse each records, count occurences per char code
-  records.map(([record], line) => {
-    for (let i = 0, l = record.length; i < l; i++) {
-      // Count the character frequency
-      const code = record.charCodeAt(i);
-      if (info[code].lines[line] === undefined) info[code].lines[line] = 0;
-      info[code].lines[line]++;
+  records.forEach(([record], line) => {
+    for (const char of record) {
+      const code = char.codePointAt(0);
+      let char_info = info.get(code);
+      if (char_info === undefined) {
+        char_info = { lines: [] };
+        info.set(code, char_info);
+      }
+      if (char_info.lines[line] === undefined) char_info.lines[line] = 0;
+      char_info.lines[line]++;
     }
   });
   // Traverse each char code, compute the score
-  info.map((info, i) => {
-    info.char_code = i;
-    info.std = std(info.lines);
-    info.total = info.lines.reduce((acc, val) => acc + val, 0);
-    info.preferred = !!options.preferred[i];
-    info.score = options.score(info, options);
-  });
+  for (const [code, char_info] of info) {
+    char_info.char_code = code;
+    char_info.std = std(char_info.lines);
+    char_info.total = char_info.lines.reduce((acc, val) => acc + val, 0);
+    char_info.preferred = !!options.preferred[code];
+    char_info.score = options.score(char_info, options);
+  }
   // Extract the dominant character
-  const result = info.reduce(
-    (acc, info) => (acc.score > info.score ? acc : info),
-    {},
-  );
-  return String.fromCharCode(result.char_code);
+  const result = info
+    .values()
+    .reduce((acc, info) => (acc.score > info.score ? acc : info), {});
+  return result.char_code ? String.fromCodePoint(result.char_code) : "";
 };
 
 const std = function (array) {
