@@ -55,7 +55,9 @@ Transformer.prototype._transform = function (chunk, _, cb) {
             this.__done(null, [result], cb);
           },
           (err) => {
-            this.__done(err);
+            this.__done(
+              err || new Error("Handler promise rejected without a reason"),
+            );
           },
         );
       } else {
