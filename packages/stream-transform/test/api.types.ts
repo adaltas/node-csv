@@ -47,7 +47,8 @@ describe("api.types", function () {
         { parallel: 1 },
         (err, records) => {
           if (err) return done(err);
-          records!.should.eql(["HELLO", "WORLD"]);
+          const output: unknown[] = records!;
+          output.should.eql(["HELLO", "WORLD"]);
           done();
         },
       );
