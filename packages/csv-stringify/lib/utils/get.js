@@ -73,12 +73,13 @@ const stringToPath = function (string) {
   return result;
 };
 
-const castPath = function (value, object) {
-  if (Array.isArray(value)) {
-    return value;
-  } else {
-    return isKey(value, object) ? [value] : stringToPath(value);
+const cachedPath = function (value, columnPaths) {
+  let path = columnPaths.get(value);
+  if (!path) {
+    path = stringToPath(value);
+    columnPaths.set(value, path);
   }
+  return path;
 };
 
 const toKey = function (value) {
@@ -87,8 +88,10 @@ const toKey = function (value) {
   return result == "0" && 1 / value == -Infinity ? "-0" : result;
 };
 
-const get = function (object, path) {
-  path = castPath(path, object);
+const get = function (object, path, columnPaths) {
+  // A literal key can shadow a nested path on any individual record.
+  if (isKey(path, object)) return object?.[toKey(path)];
+  if (!Array.isArray(path)) path = cachedPath(path, columnPaths);
   let index = 0;
   const length = path.length;
   while (object != null && index < length) {

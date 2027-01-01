@@ -37,6 +37,7 @@ const matches_quoted_match = function (value, quoted_match) {
 };
 
 const stringifier = function (options, state, info) {
+  const columnPaths = new Map();
   return {
     options: options,
     state: state,
@@ -134,7 +135,7 @@ const stringifier = function (options, state, info) {
         // `columns` is always defined: it is either provided or discovered.
       } else {
         for (let i = 0; i < columns.length; i++) {
-          const field = get(chunk, columns[i].key);
+          const field = get(chunk, columns[i].key, columnPaths);
           const [err, value] = this.__cast(field, {
             index: i,
             column: columns[i].key,

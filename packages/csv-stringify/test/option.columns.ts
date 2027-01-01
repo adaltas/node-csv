@@ -51,6 +51,22 @@ describe("Option `columns`", function () {
       );
     });
 
+    it("prefers literal keys even after reading a nested path", function (next) {
+      stringify(
+        [
+          { a: [{ b: "first" }] },
+          { "a[0].b": "literal", a: [{ b: "ignored" }] },
+          {},
+          { a: [{ b: "last" }] },
+        ],
+        { columns: ["a[0].b"] },
+        (err, records) => {
+          records.should.eql("first\nliteral\n\nlast\n");
+          next(err);
+        },
+      );
+    });
+
     it("is an array of strings matching nested [object]", function (next) {
       stringify(
         [
