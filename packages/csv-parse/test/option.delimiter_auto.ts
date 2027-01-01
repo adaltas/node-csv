@@ -50,10 +50,12 @@ describe("Option `delimiter_auto`", function () {
   });
 
   it("includes zero counts in the per-line scoring data", function () {
-    parse_sync("a;1\nb,c;2\nd;3\ne,f;4", {
+    let scored = false;
+    parse_sync("a;1\nb😀c;2\nd;3\ne😀f;4", {
       delimiter_auto: {
         score: (info) => {
-          if (info.char_code === ",".charCodeAt(0)) {
+          if (info.char_code === "😀".codePointAt(0)) {
+            scored = true;
             info.lines.should.eql([0, 1, 0, 1]);
             info.std.should.eql(0.5);
           }
@@ -61,6 +63,7 @@ describe("Option `delimiter_auto`", function () {
         },
       },
     });
+    scored.should.be.true();
   });
 
   it("sync custom score", function () {
@@ -87,7 +90,7 @@ describe("Option `delimiter_auto`", function () {
       ["a", "b;c"],
       ["d", "e;f"],
     ]);
-    char_codes.length.should.eql(127);
+    char_codes.should.eql([..."a:b;cdef"].map((c) => c.charCodeAt(0)));
   });
 
   it("stream empty", function (next) {
