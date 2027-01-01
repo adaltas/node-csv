@@ -36,10 +36,10 @@ const delimiter_discover = function (records, options) {
       const code = char.codePointAt(0);
       let char_info = info.get(code);
       if (char_info === undefined) {
-        char_info = { lines: [] };
+        // Records without this candidate also count toward its deviation.
+        char_info = { lines: Array(records.length).fill(0) };
         info.set(code, char_info);
       }
-      if (char_info.lines[line] === undefined) char_info.lines[line] = 0;
       char_info.lines[line]++;
     }
   });

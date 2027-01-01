@@ -38,6 +38,34 @@ describe("Option `delimiter_auto`", function () {
     ]);
   });
 
+  it("counts rows without a candidate regardless of their position", function () {
+    parse_sync("a,b,c;1\nd;2", { delimiter_auto: true }).should.eql([
+      ["a,b,c", "1"],
+      ["d", "2"],
+    ]);
+    parse_sync("d;2\na,b,c;1", { delimiter_auto: true }).should.eql([
+      ["d", "2"],
+      ["a,b,c", "1"],
+    ]);
+  });
+
+  it("includes zero counts in the per-line scoring data", function () {
+    let scored = false;
+    parse_sync("a;1\nb😀c;2\nd;3\ne😀f;4", {
+      delimiter_auto: {
+        score: (info) => {
+          if (info.char_code === "😀".codePointAt(0)) {
+            scored = true;
+            info.lines.should.eql([0, 1, 0, 1]);
+            info.std.should.eql(0.5);
+          }
+          return info.char_code === ";".charCodeAt(0) ? 1 : 0;
+        },
+      },
+    });
+    scored.should.be.true();
+  });
+
   it("sync custom score", function () {
     // The default score elects `;` because it is more preferred than `:`
     parse_sync("a:b;c\nd:e;f", {
