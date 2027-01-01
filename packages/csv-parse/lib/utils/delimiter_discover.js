@@ -52,9 +52,10 @@ const delimiter_discover = function (records, options) {
     char_info.score = options.score(char_info, options);
   }
   // Extract the dominant character
-  const result = info
-    .values()
-    .reduce((acc, info) => (acc.score > info.score ? acc : info), {});
+  const result = Array.from(info.values()).reduce(
+    (acc, info) => (acc.score > info.score ? acc : info),
+    {},
+  );
   return result.char_code ? String.fromCodePoint(result.char_code) : "";
 };
 

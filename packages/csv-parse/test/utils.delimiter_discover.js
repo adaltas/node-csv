@@ -43,4 +43,10 @@ describe("Option `delimiter_auto`", function () {
     delimiter_discover("a😀b😀c\nd😀e😀f").should.eql("😀");
     delimiter_discover("😀a,b\n😀c,d").should.eql(",");
   });
+
+  it("preserve insertion order when scores tie", function () {
+    const options = { preferred: {}, score: () => 1 };
+    delimiter_discover([["ab"]], options).should.eql("b");
+    delimiter_discover([["ba"]], options).should.eql("a");
+  });
 });
