@@ -43,6 +43,66 @@ describe("Option `skip_records_with_error`", function () {
     parser.end();
   });
 
+  it("keep the following records after an invalid closing quote", function (next) {
+    const errors: string[] = [];
+    const parser = parse({ skip_records_with_error: true }, (err, records) => {
+      if (err) return next(err);
+      records.should.eql([
+        ["id", "name", "company"],
+        ["1", "Maria", "Globex"],
+        ["3", "Chen", "Umbrella, Ltd"],
+        ["4", "Olga", "Hooli"],
+      ]);
+      errors.should.eql(["CSV_INVALID_CLOSING_QUOTE"]);
+      next();
+    });
+    parser.on("skip", (err) => {
+      errors.push(err.code);
+    });
+    parser.write(
+      dedent`
+        id,name,company
+        1,Maria,Globex
+        2,"Bob" Jr,Initech
+        3,Chen,"Umbrella, Ltd"
+        4,Olga,Hooli
+      `,
+    );
+    parser.end();
+  });
+
+  it("keep the following records after an invalid closing quote on chunked writes", function (next) {
+    let errors = 0;
+    const input = dedent`
+      id,name,company
+      1,Maria,Globex
+      2,"Bob" Jr,Initech
+      3,Chen,Umbrella
+      4,Olga,Hooli
+    `;
+    const parser = parse({ skip_records_with_error: true }, (err, records) => {
+      if (err) return next(err);
+      records.should.eql([
+        ["id", "name", "company"],
+        ["1", "Maria", "Globex"],
+        ["3", "Chen", "Umbrella"],
+        ["4", "Olga", "Hooli"],
+      ]);
+      errors.should.eql(1);
+      next();
+    });
+    parser.on("skip", (err) => {
+      assert_error(err, {
+        code: "CSV_INVALID_CLOSING_QUOTE",
+      });
+      errors++;
+    });
+    for (const chr of input) {
+      parser.write(chr);
+    }
+    parser.end();
+  });
+
   it('handle "Invalid opening quote"', function (next) {
     const errors: CsvError[] = [];
     const parser = parse({ skip_records_with_error: true }, (err, records) => {
