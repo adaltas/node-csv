@@ -37,9 +37,15 @@ Transformer.prototype._transform = function (chunk, _, cb) {
   this.state.started++;
   this.state.running++;
   // Accept additional chunks to be processed in parallel
-  if (!this.state.paused && this.state.running < this.options.parallel) {
-    cb();
-    cb = null; // Cancel further callback execution
+  if (!this.state.paused) {
+    if (this.state.running < this.options.parallel) {
+      cb();
+    } else {
+      // The next write can start when any handler frees a slot, not just
+      // the handler that happened to fill the last one.
+      this._pendingTransform = cb;
+    }
+    cb = null;
   }
   try {
     let l = this.handler.length;
@@ -85,6 +91,7 @@ Transformer.prototype._flush = function (cb) {
 Transformer.prototype.__done = function (err, chunks, cb) {
   this.state.running--;
   if (err) {
+    this._pendingTransform = null;
     return this.destroy(err);
     // return this.emit('error', err);
   }
@@ -99,7 +106,11 @@ Transformer.prototype.__done = function (err, chunks, cb) {
       this.state.paused = !this.push(chunk);
     }
   }
-  // Chunk has been processed
+  // Clear the slot before calling back: the next transform may run immediately.
+  if (this._pendingTransform && !this.destroyed) {
+    cb = this._pendingTransform;
+    this._pendingTransform = null;
+  }
   if (cb) {
     cb();
   }
