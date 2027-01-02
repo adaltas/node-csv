@@ -18,6 +18,22 @@ describe("sync", function () {
     data.should.eql("1,2\n3,4\n");
   });
 
+  it("quote a field that forms a record delimiter with the column delimiter", function () {
+    const data = stringify([["a~", "b~"]], {
+      delimiter: "|",
+      record_delimiter: "~|",
+    });
+    data.should.eql('"a~"|b~~|');
+  });
+
+  it("quote a last field that forms a column delimiter with the record delimiter", function () {
+    const data = stringify([["a|", "b|"]], {
+      delimiter: "|~",
+      record_delimiter: "~",
+    });
+    data.should.eql('a||~"b|"~');
+  });
+
   it("pass options", function () {
     const data = stringify(
       [
