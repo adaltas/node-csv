@@ -20,6 +20,15 @@ const emits_separator = function (value, separators) {
           (value + separator).indexOf(separator) < value.length)),
   );
 };
+// The separator after a field can complete the other kind of separator.
+// For example, "a~" followed by "|" would emit the record delimiter "~|".
+// Only a proper prefix of the other separator can overlap the boundary.
+const crosses_boundary = function (value, following, other) {
+  if (other.length < 2) return false;
+  const tail = value.slice(1 - other.length);
+  const index = (tail + following).indexOf(other);
+  return index !== -1 && index < tail.length;
+};
 // True when `value` matches one of the `quoted_match` patterns. The regexps
 // come from the user and the same objects are reused for every field, so the
 // test must not depend on their state: `RegExp.prototype.test` advances
@@ -259,6 +268,13 @@ const stringifier = function (options, state, info) {
                 value.trimStart().startsWith(quote))) ||
             containsdelimiter ||
             containsRecordDelimiter ||
+            (i === record.length - 1
+              ? crosses_boundary(
+                  value,
+                  this.options.record_delimiter,
+                  delimiter,
+                )
+              : crosses_boundary(value, delimiter, record_delimiter)) ||
             quoted ||
             quotedString ||
             quotedMatch;
