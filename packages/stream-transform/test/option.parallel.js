@@ -1,4 +1,6 @@
 import pad from "pad";
+import "should";
+import { once } from "node:events";
 import { generate } from "csv-generate";
 import { transform } from "../lib/index.js";
 
@@ -10,6 +12,64 @@ const letters = (number) => {
 };
 
 describe("option.parallel", function () {
+  for (const mode of ["callback", "promise"]) {
+    it(`reuses the first available slot with a ${mode} handler`, async function () {
+      const pending = [];
+      const output = [];
+      const handler =
+        mode === "callback"
+          ? (record, done) => pending.push(() => done(null, record))
+          : (record) =>
+              new Promise((resolve) => pending.push(() => resolve(record)));
+      const transformer = transform({ parallel: 2 }, handler);
+      transformer.on("data", (record) => output.push(record));
+      const end = once(transformer, "end");
+      transformer.write("first");
+      transformer.write("slow");
+      transformer.write("third");
+      transformer.end("fourth");
+      pending.length.should.eql(2);
+
+      // Keep the second handler busy while the other slot processes the queue.
+      pending[0]();
+      await Promise.resolve();
+      pending.length.should.eql(3);
+      pending[2]();
+      await Promise.resolve();
+      pending.length.should.eql(4);
+      pending[3]();
+      await Promise.resolve();
+      transformer.state.running.should.eql(1);
+      pending[1]();
+      await end;
+      output.should.eql(["first", "third", "fourth", "slow"]);
+      transformer.state.running.should.eql(0);
+    });
+  }
+
+  it("waits for the reader when the output buffer is full", async function () {
+    const pending = [];
+    const transformer = transform(
+      { parallel: 2, highWaterMark: 1 },
+      (record, done) => pending.push(() => done(null, record)),
+    );
+    transformer.write("first");
+    transformer.write("second");
+    transformer.write("third");
+    pending[0]();
+    pending[1]();
+    pending.length.should.eql(2);
+
+    const output = [];
+    const end = once(transformer, "end");
+    transformer.on("data", (record) => output.push(record));
+    await once(transformer, "data");
+    transformer.end();
+    pending[2]();
+    await end;
+    output.should.eql(["first", "second", "third"]);
+  });
+
   it("respect running", function (next) {
     this.timeout(0);
     let data = [];
